@@ -1,3 +1,4 @@
+import { Select, Colour } from "./Dialogs";
 import { dismiss, useInspectorMotion } from "./motion";
 import {
   GripVertical,
@@ -265,15 +266,14 @@ export function Inspector({
                 )}
                 <label className="line">
                   Colour{" "}
-                  <input
-                    type="color"
+                  <Colour
                     value={b.color ?? (a.white || paper ? "#ffffff" : p.ink)}
                     onChange={(e) => edit({ color: e.target.value })}
                   />
                 </label>
                 {text && (
                   <>
-                    <select
+                    <Select
                       aria-label="Typeface"
                       value={b.font || (a.hi ? "Nirmala UI" : "Arial")}
                       onChange={(e) => edit({ font: e.target.value })}
@@ -290,7 +290,7 @@ export function Inspector({
                       ].map((f) => (
                         <option key={f}>{f}</option>
                       ))}
-                    </select>
+                    </Select>
                     {range("size", "Font size", a.baseSize!, 8, 110, 0.5)}
                     {range("wide", "Text width", a.baseWide ?? 100, 35, 150)}
                     {range("height", "Text height", 100, 50, 160)}
@@ -334,7 +334,7 @@ export function Inspector({
                 )}
                 {badge && (
                   <>
-                    <select
+                    <Select
                       aria-label="Badge sizing"
                       value={b.shape || "fixed"}
                       onChange={(e) =>
@@ -344,7 +344,7 @@ export function Inspector({
                       <option value="fixed">Fixed · squeeze text</option>
                       <option value="auto">Auto · fit train name</option>
                       <option value="manual">Manual width</option>
-                    </select>
+                    </Select>
                     {b.shape === "manual" &&
                       range("width", "Width", a.w, 105, 560)}
                     {range("height", "Height", 52, 20, 74)}

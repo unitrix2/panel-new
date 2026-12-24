@@ -1,3 +1,4 @@
+import { notice, ask } from "./Dialogs";
 import React, { useState, useEffect, useRef } from "react";
 import { names, sample, key, Project } from "./model";
 import { useStore, db, set, patch, travel, load, state } from "./store";
@@ -17,15 +18,18 @@ export function Library({ close }: { close: () => void }) {
     try {
       list(await db.table("library").toArray());
     } catch {
-      alert("Storage unavailable. Use JSON instead.");
+      notice("Storage unavailable. Use JSON instead.");
     }
   }
   useEffect(() => {
     refresh();
   }, []);
   async function save(design: boolean) {
-    if (!name.trim()) return alert("Enter a name first.");
-    if (items.some((v) => v.name === name) && !confirm("Replace saved item?"))
+    if (!name.trim()) return notice("Enter a name first.");
+    if (
+      items.some((v) => v.name === name) &&
+      !(await ask("Replace saved item?", name, "Replace"))
+    )
       return;
     try {
       await db.table("library").put({
@@ -39,7 +43,7 @@ export function Library({ close }: { close: () => void }) {
       rename("");
       refresh();
     } catch {
-      alert("Unable to save. Download a JSON backup.");
+      notice("Unable to save. Download a JSON backup.");
     }
   }
   return (
@@ -97,7 +101,7 @@ export function Library({ close }: { close: () => void }) {
                 next.head = v.data.head;
                 next.auto = v.data.auto;
                 load(next);
-                alert(
+                notice(
                   "Imported the trial train details. Layout and photos use new defaults.",
                 );
               } else
@@ -107,7 +111,7 @@ export function Library({ close }: { close: () => void }) {
               });
               close();
             } catch {
-              alert("Select a Rail Studio JSON file.");
+              notice("Select a Rail Studio JSON file.");
             }
           }}
         />
@@ -139,7 +143,7 @@ export function Library({ close }: { close: () => void }) {
             </button>
             <button
               onClick={async () => {
-                if (confirm("Delete " + v.name + "?")) {
+                if (await ask("Delete saved item?", v.name, "Delete")) {
                   await db.table("library").delete(v.name);
                   refresh();
                 }

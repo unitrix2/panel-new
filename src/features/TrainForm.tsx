@@ -1,3 +1,4 @@
+import { Select } from "../Dialogs";
 import React from "react";
 import { useStore, patch, set } from "../store";
 import { routeChange } from "../model";
@@ -47,7 +48,7 @@ export function TrainForm() {
       {mode === 5 && (
         <label>
           Name plate format
-          <select
+          <Select
             value={p.plain}
             onChange={(e) => {
               set({ sel: undefined });
@@ -67,7 +68,7 @@ export function TrainForm() {
                 }
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       {ids.map((j) => {

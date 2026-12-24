@@ -1,3 +1,4 @@
+import { Select } from "../Dialogs";
 import React, { useState } from "react";
 import { patch, useStore } from "../store";
 import { modes, sides, title } from "../model";
@@ -52,7 +53,7 @@ export function Language({ reset }: { reset: () => void }) {
       <label className="line">
         <Languages />
         Language
-        <select
+        <Select
           aria-label="Board language"
           value={custom ? "Custom" : current}
           onChange={(e) => {
@@ -65,7 +66,7 @@ export function Language({ reset }: { reset: () => void }) {
             <option key={k}>{k}</option>
           ))}
           {advanced && <option>Custom</option>}
-        </select>
+        </Select>
       </label>
       {advanced && (custom || current === "Custom") ? (
         <div className="variants">
@@ -89,7 +90,10 @@ export function Language({ reset }: { reset: () => void }) {
           ))}
         </div>
       ) : (
-        <button onClick={apply} title="Apply to matching formats in this train">
+        <button
+          onClick={apply}
+          data-tip="Apply to matching formats in this train"
+        >
           Apply to compatible boards
         </button>
       )}

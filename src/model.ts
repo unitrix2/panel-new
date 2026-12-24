@@ -165,8 +165,8 @@ export const coachDefaults = (): Coach => ({
   style: "fraction",
   double: true,
   doubleSimple: false,
-  width: 320,
-  height: 250,
+  width: 300,
+  height: 260,
   letter: 93,
   digit: 95,
   line: 3,
@@ -183,6 +183,7 @@ export const coachDefaults = (): Coach => ({
 });
 export const schema = z.object({
   version: z.literal(1),
+  sizingVersion: z.number().optional(),
   link: z.boolean().default(false),
   coach: coach.default(coachDefaults),
   plain: z.enum(["hi", "en", "inline", "stack", "separate"]).default("inline"),
@@ -225,6 +226,7 @@ export const schema = z.object({
 export type Project = z.infer<typeof schema>;
 export const sample = (): Project => ({
   version: 1,
+  sizingVersion: 1,
   link: false,
   coach: coachDefaults(),
   general: ["अनारक्षित", "UNRESERVED"],
@@ -272,11 +274,16 @@ export const bgIndex = (p: Project, m: number, s: number) =>
     : m === 6
       ? 15
       : m * 2 + (p.bgSync && (m < 2 || m === 4) ? 0 : m === 3 ? 0 : s % 2);
-export const height = (mode: number) => ([1, 3].includes(mode) ? 457 : 153);
+export { logicalHeight as height } from "./engine/dimensions";
 export const clamp = (v: number, a: number, b: number) =>
   Math.min(b, Math.max(a, v));
 export function checked(v: unknown) {
   const p = schema.parse(v);
+  if (!p.sizingVersion && p.coach.width === 320 && p.coach.height === 250) {
+    p.coach.width = 300;
+    p.coach.height = 260;
+  }
+  p.sizingVersion = 1;
   p.locks = { ...initialLocks, ...p.locks };
   while (p.bg.length < 16) p.bg.push(blankBg());
   return p;

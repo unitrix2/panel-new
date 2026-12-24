@@ -1,3 +1,5 @@
+import { notice, Select } from "../Dialogs";
+import { artView, logicalHeight } from "../engine/dimensions";
 import React, { useEffect, useState } from "react";
 import { Project, bgIndex } from "../model";
 import { Item, choice } from "./catalog";
@@ -111,7 +113,7 @@ export async function photosFor(p: Project, items: Item[]) {
     const k = bgIndex(p, i.m, i.s),
       bg = p.bg[k];
     if (bg?.visible && bg.images.length && !map[k])
-      map[k] = await blend(bg, i.h);
+      map[k] = await blend(bg, logicalHeight(i.m));
   }
   return map;
 }
@@ -132,7 +134,13 @@ export function SheetArt({
         const n = choice(p, i.id, i.base).qty;
         return (
           <g key={i.id}>
-            <svg x={x} y={y} width={w} height={h} viewBox={`0 0 ${i.w} ${i.h}`}>
+            <svg
+              x={x}
+              y={y}
+              width={w}
+              height={h}
+              viewBox={artView(i.m, i.w, i.h)}
+            >
               {i.m === 7 ? (
                 <CoachArt p={p} item={i} />
               ) : (
@@ -181,7 +189,7 @@ export function Proof({ p, docs }: { p: Project; docs: Sheet[] }) {
         if (live) set(v);
       })
       .catch(() => {
-        if (live) alert("Check background images");
+        if (live) notice("Check background images");
       });
     return () => {
       live = false;
@@ -193,7 +201,7 @@ export function Proof({ p, docs }: { p: Project; docs: Sheet[] }) {
     <div className="paperPreview">
       <div className="line">
         {docs.length > 3 ? (
-          <select
+          <Select
             aria-label="Preview artwork"
             value={active}
             onChange={(e) => view(+e.target.value)}
@@ -203,7 +211,7 @@ export function Proof({ p, docs }: { p: Project; docs: Sheet[] }) {
                 {j + 1} · {d.label}
               </option>
             ))}
-          </select>
+          </Select>
         ) : (
           docs.map((d, j) => (
             <button

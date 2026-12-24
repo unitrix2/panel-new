@@ -30,7 +30,7 @@ export function Filename({
         {editing || value ? (
           <button
             type="button"
-            title="Automatic name"
+            data-tip="Automatic name"
             onClick={() => {
               change("");
               edit(false);
@@ -42,7 +42,7 @@ export function Filename({
         ) : (
           <button
             type="button"
-            title="Rename file"
+            data-tip="Rename file"
             onClick={() => {
               change(base);
               edit(true);

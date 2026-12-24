@@ -1,3 +1,4 @@
+import { physical } from "../engine/dimensions";
 import React from "react";
 import { names, modes, sides, height, title, Project } from "../model";
 import { patch, state, useStore } from "../store";
@@ -51,7 +52,8 @@ export function Pick({ id, base = 1 }: { id: string; base?: number }) {
     <div className="pick">
       <input
         type="checkbox"
-        title="Include in export"
+        data-tip="Include in export"
+        aria-label="Include in export"
         checked={v.on}
         onChange={(e) => pick(id, { on: e.target.checked }, base)}
       />
@@ -59,7 +61,8 @@ export function Pick({ id, base = 1 }: { id: string; base?: number }) {
         type="number"
         min="1"
         max="999"
-        title="Quantity"
+        data-tip="Quantity"
+        aria-label="Quantity"
         value={v.qty}
         onChange={(e) =>
           pick(
@@ -82,8 +85,7 @@ export function catalog(p: Project) {
           s,
           id: m + "-" + s,
           label: m === 6 ? title(m, s) : names[m] + " · " + title(m, s),
-          w: 1220,
-          h: height(m),
+          ...physical(m),
           base: 1,
         });
       continue;

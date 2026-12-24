@@ -1,3 +1,9 @@
+import {
+  artView,
+  logicalHeight,
+  pixelsPerMM,
+  pngDimensions,
+} from "../engine/dimensions";
 import { filenames } from "../engine/filename";
 import { Sheet, SheetArt, photosFor } from "./sheets";
 import React from "react";
@@ -59,7 +65,7 @@ export async function generate(
         bg = p.bg[bgIndex(p, i.m, i.s)];
       const photo =
         i.m !== 7 && bg?.visible && bg.images.length
-          ? await blend(bg, i.h)
+          ? await blend(bg, logicalHeight(i.m))
           : "";
       const base = name(
         i.label + (multiple && labels ? " Qty " + opt.qty : ""),
@@ -68,7 +74,7 @@ export async function generate(
       flushSync(() =>
         root.render(
           <svg
-            viewBox={"0 0 " + i.w + " " + i.h}
+            viewBox={artView(i.m, i.w, i.h)}
             width={i.w + "mm"}
             height={i.h + "mm"}
           >
@@ -92,7 +98,9 @@ export async function generate(
         bytes = new Uint8Array(await serialize().arrayBuffer());
       else {
         const canvas = document.createElement("canvas");
-        const density = page ? Math.min(12, 4200 / Math.max(i.w, i.h)) : 3;
+        const density = page
+          ? Math.min(12, 4200 / Math.max(i.w, i.h))
+          : pixelsPerMM(i.m);
         canvas.width = Math.round(i.w * density);
         canvas.height = Math.round(i.h * density);
         svg.setAttribute("width", String(canvas.width));
@@ -114,6 +122,7 @@ export async function generate(
         );
         canvas.width = 0;
         bytes = new Uint8Array(await blob.arrayBuffer());
+        if (!PDF) bytes = pngDimensions(bytes, i.w, i.h);
       }
       for (let copy = 0; copy < (repeat ? opt.qty : 1); copy++) {
         signal.throwIfAborted();

@@ -1,3 +1,4 @@
+import { Select, Colour, notice } from "../Dialogs";
 import { Filename } from "./Filename";
 import { Proof, defaults, pages, Settings } from "./sheets";
 import { pick } from "./catalog";
@@ -123,7 +124,7 @@ export function ExportCenter({
         controller.signal,
       );
     } catch (e) {
-      if (!controller.signal.aborted) alert(String(e));
+      if (!controller.signal.aborted) notice(String(e));
     } finally {
       working(undefined);
     }
@@ -227,14 +228,14 @@ export function ExportCenter({
           )}
           <fieldset disabled={!!busy}>
             <h3>Output</h3>
-            <select
+            <Select
               value={format}
               onChange={(e) => choose(e.target.value as Format)}
             >
               {["Combined PDF", "Separate PDFs", "PNG", "SVG"].map((t) => (
                 <option key={t}>{t}</option>
               ))}
-            </select>
+            </Select>
             {!!entries.length && (
               <Filename
                 p={p}
@@ -262,22 +263,23 @@ export function ExportCenter({
               <>
                 <Check label="Repeat copies" value={repeat} on={copies} />
                 <p>
-                  One artwork per file or PDF page. Quantities stay off the
-                  artwork.
+                  One artwork per file or PDF page. Panel 48 × 18 in · Strips
+                  120 × 15 cm · Coach {p.coach.width / 10} ×{" "}
+                  {p.coach.height / 10} cm.
                 </p>
               </>
             ) : (
               <>
                 <label>
                   Paper
-                  <select
+                  <Select
                     value={cfg.paper}
                     onChange={(e) => update({ paper: e.target.value })}
                   >
                     {["A4", "A3", "Custom"].map((x) => (
                       <option key={x}>{x}</option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 {cfg.paper === "Custom" && (
                   <>
@@ -349,8 +351,7 @@ export function ExportCenter({
                     {number("font", "Label size (mm)", 1, 12)}
                     <label className="line">
                       Label colour
-                      <input
-                        type="color"
+                      <Colour
                         value={cfg.color}
                         onChange={(e) => update({ color: e.target.value })}
                       />

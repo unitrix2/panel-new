@@ -1,3 +1,4 @@
+import { Tooltips } from "./Dialogs";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { start } from "./store";
@@ -6,6 +7,7 @@ import "./studio.css";
 createRoot(document.getElementById("root")!).render(
   <>
     <App />
+    <Tooltips />
     <div className="credit">
       <span aria-hidden="true">&lt;/&gt;</span>{" "}
       <span>

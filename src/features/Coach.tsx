@@ -1,3 +1,4 @@
+import { Select, Colour } from "../Dialogs";
 import React, { useState } from "react";
 import { Plus, Trash2, Box, PanelsTopLeft } from "lucide-react";
 import { Coach, Project } from "../model";
@@ -175,7 +176,7 @@ export function CoachForm() {
           </label>
         ))}
       </div>
-      <small>Dimensions cover the full flat artwork.</small>
+      <small>Default 30 × 26 cm · Full flat artwork.</small>
       <h3>Coach series</h3>
       {c.series.map((r, i) => (
         <div key={r.id} className="series">
@@ -209,7 +210,8 @@ export function CoachForm() {
             ),
           )}
           <button
-            title="Remove series"
+            data-tip="Remove series"
+            aria-label="Remove series"
             onClick={() =>
               update({ series: c.series.filter((_, n) => n !== i) })
             }
@@ -236,7 +238,7 @@ export function CoachForm() {
         {(["font", "numberFont"] as const).map((k) => (
           <label className="line" key={k}>
             {k === "font" ? "Letter" : "Number"} font
-            <select
+            <Select
               value={c[k]}
               onChange={(e) => update({ [k]: e.target.value })}
             >
@@ -249,15 +251,14 @@ export function CoachForm() {
               ].map((f) => (
                 <option key={f}>{f}</option>
               ))}
-            </select>
+            </Select>
           </label>
         ))}
         <div className="line">
           {(["ink", "rule", "background"] as const).map((k) => (
             <label key={k}>
               {k}
-              <input
-                type="color"
+              <Colour
                 value={c[k]}
                 onChange={(e) => update({ [k]: e.target.value })}
               />

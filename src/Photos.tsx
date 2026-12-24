@@ -1,3 +1,4 @@
+import { notice } from "./Dialogs";
 import React, { useState } from "react";
 import { useStore, patch, photoFrom, db } from "./store";
 import { bgIndex, Background, Photo, blankBg } from "./model";
@@ -44,7 +45,7 @@ export function Photos({
         update({ images: [...list, ...newPhotos], visible: true });
       }
     } catch {
-      alert("Please use a valid JPG, PNG or WebP photo.");
+      notice("Please use a valid JPG, PNG or WebP photo.");
     }
   }
   function shift(d: number) {
@@ -57,7 +58,7 @@ export function Photos({
     try {
       show(await db.table("photos").toArray());
     } catch {
-      alert("Browser storage unavailable");
+      notice("Browser storage unavailable");
     }
   }
   return (

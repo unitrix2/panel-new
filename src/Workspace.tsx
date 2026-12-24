@@ -1,3 +1,5 @@
+import { ask, Select, Colour } from "./Dialogs";
+import { logicalHeight } from "./engine/dimensions";
 import { dismiss, useDisclosureMotion } from "./motion";
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -128,6 +130,7 @@ export default function Workspace() {
   }, [message]);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
+      if (document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") {
         if (
           document.querySelector(
@@ -182,13 +185,15 @@ export default function Workspace() {
   }, [popup]);
   const pinch = useRef({ d: 0, z: 100 });
   if (!ready) return <div className="loading">Opening Rail Studio…</div>;
-  function reset(blank: boolean) {
+  async function reset(blank: boolean) {
     if (
-      !confirm(
+      !(await ask(
+        blank ? "New train" : "Restore samples",
         blank
-          ? "Clear current train details and keep designs?"
-          : "Restore the sample project?",
-      )
+          ? "Clear current train details and keep your design settings?"
+          : "Replace the current project with sample boards?",
+        blank ? "Clear details" : "Restore",
+      ))
     )
       return;
     close();
@@ -245,12 +250,7 @@ export default function Workspace() {
             t.length * (b.align === "start" ? 0 : b.align === "end" ? 1 : 0.5),
           y = a.y + (b.y || 0),
           h = ((t.size * (b.height ?? 100)) / 100) * 0.7;
-        if (
-          x < 0 ||
-          x + t.length > 1220 ||
-          y - h < 0 ||
-          y > ([1, 3].includes(m) ? 457 : 153)
-        )
+        if (x < 0 || x + t.length > 1220 || y - h < 0 || y > logicalHeight(m))
           issues.add(a.label + " near edge");
         if (
           boxes.some(
@@ -288,29 +288,47 @@ export default function Workspace() {
           </small>
         </div>
         <span className="grow" />
-        <button title="Undo" disabled={!undo.length} onClick={() => travel()}>
+        <button
+          data-tip="Undo"
+          aria-label="Undo"
+          disabled={!undo.length}
+          onClick={() => travel()}
+        >
           <Undo2 />
         </button>
         <button
-          title="Redo"
+          data-tip="Redo"
+          aria-label="Redo"
           disabled={!redo.length}
           onClick={() => travel(true)}
         >
           <Redo2 />
         </button>
-        <button title="Change theme" onClick={() => dark(!night)}>
+        <button
+          data-tip="Change theme"
+          aria-label="Change theme"
+          onClick={() => dark(!night)}
+        >
           {night ? <Sun /> : <Moon />}
         </button>
-        <button title="New train" onClick={() => reset(true)}>
+        <button
+          data-tip="New train"
+          aria-label="New train"
+          onClick={() => reset(true)}
+        >
           <Plus />
           <span> New train</span>
         </button>
-        <button title="Projects" onClick={() => modal("projects")}>
+        <button
+          data-tip="Projects"
+          aria-label="Projects"
+          onClick={() => modal("projects")}
+        >
           <FolderOpen />
           <span>Projects</span>
         </button>
         <button
-          title="Print preview"
+          data-tip="Print preview"
           aria-label="Print preview"
           onClick={() => modal("preview")}
         >
@@ -382,7 +400,11 @@ export default function Workspace() {
                   : "Layers"}
             </h3>
             <span className="grow" />
-            <button title="Restore samples" onClick={() => reset(false)}>
+            <button
+              data-tip="Restore samples"
+              aria-label="Restore samples"
+              onClick={() => reset(false)}
+            >
               <RefreshCw />
             </button>
           </div>
@@ -436,8 +458,7 @@ export default function Workspace() {
                   <>
                     <label className="line">
                       Default ink
-                      <input
-                        type="color"
+                      <Colour
                         value={p.ink}
                         onChange={(e) => patch({ ink: e.target.value })}
                       />
@@ -552,7 +573,7 @@ export default function Workspace() {
               </div>
               <span className="grow" />
               {boards.length > 1 && (
-                <select
+                <Select
                   aria-label="Board view"
                   value={side}
                   onChange={(e) => {
@@ -566,9 +587,13 @@ export default function Workspace() {
                       {title(m, s)}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
-              <button title="Focus mode" onClick={() => expand(!focus)}>
+              <button
+                data-tip="Focus mode"
+                aria-label="Focus mode"
+                onClick={() => expand(!focus)}
+              >
                 {focus ? <Minimize2 /> : <Maximize2 />}
               </button>
             </div>
@@ -633,17 +658,23 @@ export default function Workspace() {
             {m !== 7 && (
               <div className="line">
                 <button
-                  title="Zoom out"
+                  data-tip="Zoom out"
+                  aria-label="Zoom out"
                   onClick={() => scale(Math.max(100, zoom - 25))}
                 >
                   <Minus />
                 </button>
-                <button title="Fit" onClick={() => scale(100)}>
+                <button
+                  data-tip="Fit"
+                  aria-label="Fit"
+                  onClick={() => scale(100)}
+                >
                   <Scan />
                   {zoom}%
                 </button>
                 <button
-                  title="Zoom in"
+                  data-tip="Zoom in"
+                  aria-label="Zoom in"
                   onClick={() => scale(Math.min(450, zoom + 25))}
                 >
                   <Plus />

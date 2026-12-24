@@ -1,3 +1,5 @@
+import { notice } from "./Dialogs";
+import { panel } from "./engine/dimensions";
 import { filenames } from "./engine/filename";
 import { Filename } from "./features/Filename";
 import { Pencil } from "lucide-react";
@@ -174,7 +176,7 @@ export function Board({
           .catch(() => {
             if (keep) {
               photoSet("");
-              alert("Unable to read the image");
+              notice("Unable to read the image");
             }
           })
           .finally(() => {
@@ -238,7 +240,7 @@ export function Board({
   const description = m === 6 ? title : names[m] + " " + title;
   const save = (png: boolean) =>
     exportBoard(ref.current!, filenames(p, custom)(description), png).catch(
-      () => alert("Export failed, try SVG"),
+      () => notice("Export failed, try SVG"),
     );
   return (
     <article className={view !== undefined ? "previewCard" : ""}>
@@ -247,7 +249,7 @@ export function Board({
         <strong data-dir={title.startsWith("DN") ? "dn" : "up"}>
           <button
             className="nameToggle"
-            title="File name"
+            data-tip="File name"
             aria-expanded={editing}
             onClick={() => edit(!editing)}
           >
@@ -255,7 +257,7 @@ export function Board({
             <Pencil />
           </button>
         </strong>
-        <small>1220 × {H} mm</small>
+        <small>{panel(m) ? "48 × 18 in" : "120 × 15 cm"}</small>
         <span className="grow" />
         <button onClick={() => set({ sel: { part: parts[0], side } })}>
           <ImagePlus /> Photos{bg.images.length ? " · " + bg.images.length : ""}

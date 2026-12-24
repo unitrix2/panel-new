@@ -2,7 +2,7 @@
 
 [Open the designer](https://unitrix2.github.io/panel-new/)
 
-Choose Normal for one route or Link for connected routes. Destination, panel and name plate use the selected train details. Coach and unreserved boards are shared. Unreserved is opt-in. Coach dimensions default to 320 × 250 mm for the complete flat artwork. Confirm the measurements before printing.
+Choose Normal for one route or Link for connected routes. Destination, panel and name plate use the selected train details. Coach and unreserved boards are shared. Unreserved is opt-in. Coach dimensions default to 300 × 260 mm for the complete flat artwork. Confirm the measurements before printing.
 
 ## Development
 
@@ -23,4 +23,6 @@ Use Node 22, then run `npm ci`, `npm run dev` and `npm run build`. GitHub Action
 
 Photos and projects stay in the browser profile. On a shared device others using that profile may see them. Download a project JSON before clearing site data. The JSON includes images. Imported trial files transfer train details only.
 
-Use Train → Language to select bilingual, single-language or separate editions. Custom allows mixed direction and language combinations. UP and DN stay in English. The preview uses the same SVG layout as downloads. Grouped output fits destination, names and unreserved onto one sheet, panels onto another and all coaches onto a third. Empty groups are skipped. Quantity captions are configurable and omitted on actual-size artwork.\n\nThe export centre supports A4, A3 and custom proofs and actual-size raster PDFs, plus SVG and PNG downloads. Multiple separate files are bundled as ZIP. The folded view is a preview only. SVG uses nominal physical dimensions and references installed fonts. Check a proof before printing. This is the independent board designer preview, not the production order management system.
+Use Train → Language to select bilingual, single-language or separate editions. Custom allows mixed direction and language combinations. UP and DN stay in English. The preview uses the same SVG layout as downloads. Grouped output fits destination, names and unreserved onto one sheet, panels onto another and all coaches onto a third. Empty groups are skipped. Quantity captions are configurable and omitted on actual-size artwork.\nThe export centre supports A4, A3 and custom proofs and actual-size raster PDFs, plus SVG and PNG downloads. Multiple separate files are bundled as ZIP. The folded view is a preview only. Export centre SVG uses nominal physical dimensions and references installed fonts. Check a proof before printing. This is the independent board designer preview, not the production order management system.
+
+Actual size uses 48 × 18 inches for panels, 120 × 15 cm for destination, name and unreserved strips, and 30 × 26 cm for the default flat coach plate. A4 sheets and the workspace scale proportionally. For printing use Actual size PDF at 100%. Quick SVG and PNG are pixel-based artwork.\n
