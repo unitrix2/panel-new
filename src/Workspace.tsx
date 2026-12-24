@@ -97,7 +97,7 @@ export default function Workspace() {
         !e.isPrimary ||
         e.button ||
         !(e.target instanceof Element) ||
-        e.target.closest(".inspector,dialog,.shade,.stage .element")
+        e.target.closest(".inspector,dialog,.dropList,.shade,.stage .element")
       )
         return;
       outside = state().sel;
@@ -109,7 +109,7 @@ export default function Workspace() {
         !before ||
         state().sel !== before ||
         !(e.target instanceof Element) ||
-        e.target.closest(".inspector,dialog,.shade")
+        e.target.closest(".inspector,dialog,.dropList,.shade")
       )
         return;
       dismiss(document.querySelector(".inspector"), () => {

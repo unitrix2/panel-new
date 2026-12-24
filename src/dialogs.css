@@ -131,3 +131,61 @@ label > .uiSelect,
   animation: fadeIn 0.18s ease-out;
   box-shadow: 0 4px 18px #17123220;
 }
+
+.uiSelect[aria-expanded="true"] {
+  color: var(--mark);
+  border-color: var(--mark);
+  box-shadow: 0 0 0 3px var(--hint);
+}
+.uiSelect[aria-expanded="true"] svg,
+.uiSelect[aria-expanded="true"]:hover svg {
+  transform: rotate(180deg);
+  color: var(--mark);
+}
+.choices.dropList {
+  position: fixed;
+  z-index: 130;
+  display: grid;
+  gap: 2px;
+  grid-auto-rows: max-content;
+  border-radius: 13px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow:
+    0 12px 34px #0d183322,
+    0 2px 6px #0d183310;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  transform-origin: top;
+  animation: dropIn 0.18s var(--spring);
+}
+.dropList[data-side="top"] {
+  transform-origin: bottom;
+}
+.dropList button {
+  border: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 9px 11px;
+  min-height: 37px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.dropList button.highlight:not([aria-selected="true"]),
+.dropList button:not(:disabled):hover {
+  background: var(--tint);
+  color: var(--mark);
+  transform: none;
+}
+@keyframes dropIn {
+  from {
+    opacity: 0;
+    transform: scaleY(0.91);
+  }
+}
+@media (pointer: coarse) {
+  .dropList button {
+    min-height: 43px;
+  }
+}
