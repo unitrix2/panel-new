@@ -47,7 +47,7 @@ export function ExportCenter({
     patch({ sequence: ids });
   }
   const number = (
-    key: "w" | "h" | "font" | "margin" | "gap",
+    key: "w" | "h" | "font" | "margin" | "gap" | "coachRows" | "coachCols",
     name: string,
     min: number,
     max: number,
@@ -73,6 +73,8 @@ export function ExportCenter({
     groups = [...new Set(all.map((i) => i.m))],
     sum = selected.reduce((n, i) => n + choice(p, i.id, i.base).qty, 0);
   const docs = pages(selected, cfg);
+  const coaches = selected.filter((i) => i.m === 7).length,
+    capacity = cfg.coachCols * cfg.coachRows;
   const presets = ["All", "Destination", "Panel", "Coach", "Clear"];
   function preset(n: number) {
     const selection = { ...p.selection };
@@ -262,6 +264,44 @@ export function ExportCenter({
                   value={cfg.landscape}
                   on={(landscape) => update({ landscape })}
                 />
+                {coaches > 0 && (
+                  <div
+                    style={{
+                      display: "grid",
+                      gap: 8,
+                      padding: 12,
+                      border: "1px solid var(--line)",
+                      borderRadius: 12,
+                    }}
+                  >
+                    <b>Coach layout</b>
+                    <div className="tabs">
+                      <button
+                        className={!cfg.coachAuto ? "active" : ""}
+                        onClick={() => update({ coachAuto: false })}
+                      >
+                        Fixed grid
+                      </button>
+                      <button
+                        className={cfg.coachAuto ? "active" : ""}
+                        onClick={() => update({ coachAuto: true })}
+                      >
+                        Auto fit
+                      </button>
+                    </div>
+                    {!cfg.coachAuto && (
+                      <>
+                        {number("coachCols", "Columns", 1, 30)}
+                        {number("coachRows", "Rows", 1, 40)}
+                        <small>
+                          {capacity} per page · {coaches} designs ·{" "}
+                          {Math.ceil(coaches / capacity)} coach{" "}
+                          {coaches <= capacity ? "page" : "pages"}
+                        </small>
+                      </>
+                    )}
+                  </div>
+                )}
                 {number("margin", "Margin (mm)", 0, 50)}
                 {number("gap", "Gap (mm)", 0, 40)}
                 <Check

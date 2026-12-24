@@ -6,6 +6,9 @@ import { CoachArt } from "./Coach";
 import { blend } from "../engine/blend";
 export const defaults = {
   paper: "A4",
+  coachRows: 8,
+  coachCols: 5,
+  coachAuto: false,
   w: 210,
   h: 297,
   landscape: false,
@@ -44,8 +47,9 @@ export function pages(items: Item[], cfg: Settings): Sheet[] {
     if (!group.length) return [];
     const n = group.length,
       aspect = group[0].w / group[0].h;
+    const fixed = g === 2 && !cfg.coachAuto;
     function fit(cols: number) {
-      const rows = Math.ceil(n / cols),
+      const rows = fixed ? cfg.coachRows : Math.ceil(n / cols),
         gap = Math.min(cfg.gap, (W / cols) * 0.25, (H / rows) * 0.25);
       const cw = (W - gap * (cols - 1)) / cols,
         ch = (H - gap * (rows - 1)) / rows;
@@ -59,39 +63,45 @@ export function pages(items: Item[], cfg: Settings): Sheet[] {
       const width = Math.min(cw, (ch - font * 1.7) * aspect);
       return { width, cols, rows, gap, font };
     }
-    let best = fit(1);
-    for (let c = 2; c <= (g === 2 ? n : 1); c++) {
+    let best = fit(fixed ? cfg.coachCols : 1);
+    for (let c = 2; c <= (g === 2 && !fixed ? n : 1); c++) {
       const f = fit(c);
       if (f.width > best.width) best = f;
     }
     const { width, cols, rows, gap, font } = best,
       height = width / aspect,
       step = height + font * 1.7 + gap;
-    const cells = group.map((item, i) => {
-      const row = Math.floor(i / cols),
-        count = Math.min(cols, n - row * cols);
+    const capacity = cols * rows,
+      total = Math.ceil(n / capacity);
+    return Array.from({ length: total }, (_, page) => {
+      const cells = group
+        .slice(page * capacity, (page + 1) * capacity)
+        .map((item, i) => {
+          const row = Math.floor(i / cols),
+            count = fixed ? cols : Math.min(cols, n - row * cols);
+          return {
+            item,
+            x:
+              (w - count * (width + gap) + gap) / 2 +
+              (i % cols) * (width + gap),
+            y: (h - rows * step + gap) / 2 + row * step,
+            w: width,
+            h: height,
+            font,
+          };
+        });
       return {
-        item,
-        x: (w - count * (width + gap) + gap) / 2 + (i % cols) * (width + gap),
-        y: (h - rows * step + gap) / 2 + row * step,
-        w: width,
-        h: height,
-        font,
-      };
-    });
-    return [
-      {
-        id: "sheet-" + g,
+        id: "sheet-" + g + "-" + page,
         m: 7,
         s: 0,
         w,
         h,
         base: 1,
-        label,
+        label: total === 1 ? label : label + " " + (page + 1) + "/" + total,
         cells,
         settings: cfg,
-      },
-    ];
+      };
+    });
   });
 }
 export async function photosFor(p: Project, items: Item[]) {
