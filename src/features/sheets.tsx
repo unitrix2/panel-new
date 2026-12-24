@@ -76,22 +76,20 @@ export function pages(items: Item[], cfg: Settings): Sheet[] {
     const capacity = cols * rows,
       total = Math.ceil(n / capacity);
     return Array.from({ length: total }, (_, page) => {
-      const cells = group
-        .slice(page * capacity, (page + 1) * capacity)
-        .map((item, i) => {
-          const row = Math.floor(i / cols),
-            count = fixed ? cols : Math.min(cols, n - row * cols);
-          return {
-            item,
-            x:
-              (w - count * (width + gap) + gap) / 2 +
-              (i % cols) * (width + gap),
-            y: (h - rows * step + gap) / 2 + row * step,
-            w: width,
-            h: height,
-            font,
-          };
-        });
+      const batch = group.slice(page * capacity, (page + 1) * capacity);
+      const usedRows = Math.ceil(batch.length / cols);
+      const cells = batch.map((item, i) => {
+        const row = Math.floor(i / cols),
+          count = Math.min(cols, batch.length - row * cols);
+        return {
+          item,
+          x: (w - count * (width + gap) + gap) / 2 + (i % cols) * (width + gap),
+          y: (h - usedRows * step + gap) / 2 + row * step,
+          w: width,
+          h: height,
+          font,
+        };
+      });
       return {
         id: "sheet-" + g + "-" + page,
         m: 7,

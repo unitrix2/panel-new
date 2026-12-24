@@ -1,3 +1,4 @@
+import { withProgress } from "./features/ExportProgress";
 import { notice } from "./Dialogs";
 import { panel } from "./engine/dimensions";
 import { filenames } from "./engine/filename";
@@ -236,9 +237,15 @@ export function Board({
     [editing, edit] = useState(false);
   const description = m === 6 ? title : names[m] + " " + title;
   const save = (png: boolean) =>
-    exportBoard(ref.current!, filenames(p, custom)(description), png).catch(
-      () => notice("Export failed, try SVG"),
-    );
+    withProgress(png ? "PNG" : "SVG", (report, signal) =>
+      exportBoard(
+        ref.current!,
+        filenames(p, custom)(description),
+        png,
+        report,
+        signal,
+      ),
+    ).catch(() => notice("Export failed, try SVG"));
   return (
     <article className={view !== undefined ? "previewCard" : ""}>
       <div className="boardTop">

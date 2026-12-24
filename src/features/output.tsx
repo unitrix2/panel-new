@@ -1,3 +1,4 @@
+import type { Report } from "./ExportProgress";
 import {
   artView,
   logicalHeight,
@@ -25,10 +26,11 @@ export async function generate(
   repeat: boolean,
   labels: boolean,
   custom: string,
-  progress: (n: number) => void,
+  progress: Report,
   signal: AbortSignal,
 ) {
   const name = filenames(p, custom);
+  progress(0.03, "Loading fonts and export tools…");
   await document.fonts.ready;
   const pdfMode = format.includes("PDF"),
     files: Record<string, Uint8Array> = {};
@@ -54,6 +56,12 @@ export async function generate(
   try {
     for (const [index, i] of items.entries()) {
       signal.throwIfAborted();
+      const stage = (part: number) =>
+        progress(
+          0.06 + (0.87 * (done + part)) / total,
+          index + 1 + " / " + items.length + " · " + i.label,
+        );
+      stage(0);
       const page = "cells" in i ? (i as Sheet) : null,
         photos = page
           ? await photosFor(
@@ -88,6 +96,7 @@ export async function generate(
           </svg>,
         ),
       );
+      stage(0.25);
       const svg = host.querySelector("svg")!,
         serialize = () =>
           new Blob([new XMLSerializer().serializeToString(svg)], {
@@ -124,6 +133,8 @@ export async function generate(
         bytes = new Uint8Array(await blob.arrayBuffer());
         if (!PDF) bytes = pngDimensions(bytes, i.w, i.h);
       }
+      stage(0.65);
+      await new Promise((r) => setTimeout(r, 12));
       for (let copy = 0; copy < (repeat ? opt.qty : 1); copy++) {
         signal.throwIfAborted();
         if (PDF) {
@@ -145,7 +156,8 @@ export async function generate(
               "." +
               format.toLowerCase()
           ] = bytes;
-        progress(++done / total);
+        done++;
+        stage(0);
         await new Promise((r) => setTimeout(r, 5));
       }
       if (pdf && format === "Separate PDFs") {
@@ -153,6 +165,16 @@ export async function generate(
         pdf = undefined;
       }
     }
+    signal.throwIfAborted();
+    progress(
+      0.96,
+      pdf
+        ? "Finalising PDF…"
+        : multiple
+          ? "Packing ZIP…"
+          : "Preparing download…",
+    );
+    await new Promise((r) => setTimeout(r, 30));
     signal.throwIfAborted();
     if (pdf) download(pdf.output("blob"), folder + ".pdf");
     else {

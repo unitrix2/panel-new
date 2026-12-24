@@ -1,3 +1,4 @@
+import { withProgress } from "./ExportProgress";
 import { Select, Colour, notice } from "../Dialogs";
 import { Filename } from "./Filename";
 import { Proof, defaults, pages, Settings } from "./sheets";
@@ -34,8 +35,7 @@ export function ExportCenter({
       ...defaults,
       ...JSON.parse(localStorage.getItem("sheetConfig") || "{}"),
     })),
-    [busy, working] = useState<AbortController>(),
-    [pct, progress] = useState(0),
+    [busy, working] = useState(false),
     [preview, see] = useState(initial);
   function update(v: Partial<Settings>) {
     const next = { ...cfg, ...v };
@@ -108,25 +108,25 @@ export function ExportCenter({
     patch({ order });
   }
   async function start() {
-    const controller = new AbortController();
-    working(controller);
-    progress(0);
+    working(true);
     try {
       localStorage.setItem("railFormat", format);
-      await generate(
-        p,
-        actual ? selected : docs,
-        format,
-        actual && repeat,
-        actual && cfg.labels,
-        custom,
-        progress,
-        controller.signal,
+      await withProgress(format, (progress, signal) =>
+        generate(
+          p,
+          actual ? selected : docs,
+          format,
+          actual && repeat,
+          actual && cfg.labels,
+          custom,
+          progress,
+          signal,
+        ),
       );
     } catch (e) {
-      if (!controller.signal.aborted) notice(String(e));
+      notice(String(e));
     } finally {
-      working(undefined);
+      working(false);
     }
   }
   return (
@@ -386,20 +386,14 @@ export function ExportCenter({
             {selected.length} designs · {sum} pieces
           </b>
           <span className="grow" />
-          {busy ? (
-            <button onClick={() => busy.abort()}>
-              Cancel · {Math.round(pct * 100)}%
-            </button>
-          ) : (
-            <button
-              disabled={!selected.length}
-              className="primary"
-              onClick={start}
-            >
-              <Download />
-              Export selected
-            </button>
-          )}
+          <button
+            disabled={busy || !selected.length}
+            className="primary"
+            onClick={start}
+          >
+            <Download />
+            {busy ? "Exporting…" : "Export selected"}
+          </button>
         </div>
       </div>
     </div>
