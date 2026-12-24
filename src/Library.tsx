@@ -47,7 +47,12 @@ export function Library({ close }: { close: () => void }) {
     }
   }
   return (
-    <div className="shade">
+    <div
+      className="shade"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
       <div className="library">
         <div className="line">
           <h2>Projects & templates</h2>

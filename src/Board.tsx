@@ -94,21 +94,18 @@ export function artwork(a: Part, p: Project, b: Style) {
         />
       );
     }
-    case "curve":
+    case "curve": {
+      // The original quadratic has a five-unit band at its midpoint.
+      const depth = b.depth ?? h,
+        thickness = b.thickness ?? 5;
+      const edge = depth - 5 + thickness;
       return (
         <path
           fill={color}
-          d={
-            "M0 0V-" +
-            (b.depth ?? h) +
-            " Q610 " +
-            ((b.depth ?? h) - 10) +
-            " 1220 -" +
-            (b.depth ?? h) +
-            " V0Z"
-          }
+          d={`M0 0V${-edge} Q610 ${edge - 2 * thickness} 1220 ${-edge} V0Z`}
         />
       );
+    }
     case "divider":
       return (
         <g>
@@ -286,7 +283,9 @@ export function Board({
           onPointerMove={move}
           onPointerUp={end}
           onPointerCancel={end}
-          onPointerDown={(e) => start(e, parts[0])}
+          onPointerDown={(e) => {
+            if (!sel) start(e, parts[0]);
+          }}
         >
           <Artwork
             p={p}

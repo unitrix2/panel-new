@@ -97,6 +97,7 @@ const nodeStyle = z
     shape: z.enum(["fixed", "auto", "manual"]),
     align: z.enum(["start", "middle", "end"]),
     depth: z.number(),
+    thickness: z.number().min(0).max(90),
     gap: z.number(),
     head: z.number(),
     text: z.string(),

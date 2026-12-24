@@ -130,7 +130,12 @@ export function ExportCenter({
     }
   }
   return (
-    <div className="shade">
+    <div
+      className="shade"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) close();
+      }}
+    >
       <div className={"exportBox " + (preview ? "viewing" : "")}>
         <div className="line">
           <h2>{preview ? "Print preview" : "Export centre"}</h2>

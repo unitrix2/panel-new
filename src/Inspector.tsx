@@ -391,8 +391,15 @@ export function Inspector({
                     0,
                     30,
                   )}
-                {a.kind === "curve" &&
-                  range("depth", "Curve depth", a.h, 5, 170)}
+                {a.kind === "curve" && (
+                  <>
+                    {range("thickness", "Thickness", 5, 0, 90, 0.5)}
+                    {range("depth", "Curve depth", a.h, 5, 170)}
+                    <button onClick={() => edit({ thickness: 5, depth: a.h })}>
+                      Restore default curve
+                    </button>
+                  </>
+                )}
                 {paper ? (
                   <Range
                     name="Border"

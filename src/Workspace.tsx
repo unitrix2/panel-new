@@ -88,6 +88,41 @@ export default function Workspace() {
     set({ sel: undefined });
     toggle(false);
   }
+  useEffect(() => {
+    // Capture before board pointer handlers select a new element. A scroll is not a tap.
+    let outside: ReturnType<typeof state>["sel"];
+    function mark(e: PointerEvent) {
+      outside = undefined;
+      if (
+        !e.isPrimary ||
+        e.button ||
+        !(e.target instanceof Element) ||
+        e.target.closest(".inspector,dialog,.shade,.stage .element")
+      )
+        return;
+      outside = state().sel;
+    }
+    function finish(e: MouseEvent) {
+      const before = outside;
+      outside = undefined;
+      if (
+        !before ||
+        state().sel !== before ||
+        !(e.target instanceof Element) ||
+        e.target.closest(".inspector,dialog,.shade")
+      )
+        return;
+      dismiss(document.querySelector(".inspector"), () => {
+        if (state().sel === before) close();
+      });
+    }
+    document.addEventListener("pointerdown", mark, true);
+    document.addEventListener("click", finish, true);
+    return () => {
+      document.removeEventListener("pointerdown", mark, true);
+      document.removeEventListener("click", finish, true);
+    };
+  }, []);
   function switchTo(n: number) {
     close();
     view(-1);
