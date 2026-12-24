@@ -1,3 +1,4 @@
+import { Filename } from "./Filename";
 import { Proof, defaults, pages, Settings } from "./sheets";
 import { pick } from "./catalog";
 import React, { useState } from "react";
@@ -72,7 +73,22 @@ export function ExportCenter({
     selected = all.filter((i) => choice(p, i.id, i.base).on),
     groups = [...new Set(all.map((i) => i.m))],
     sum = selected.reduce((n, i) => n + choice(p, i.id, i.base).qty, 0);
+  const [custom, rename] = useState("");
   const docs = pages(selected, cfg);
+  const entries = actual ? selected : docs;
+  const zip =
+    format !== "Combined PDF" &&
+    (entries.length > 1 ||
+      (actual && repeat && !format.includes("PDF") && sum > 1));
+  const extension = zip
+    ? "zip"
+    : format.includes("PDF")
+      ? "pdf"
+      : format.toLowerCase();
+  const description =
+    !zip && entries.length === 1 && (actual || format !== "Combined PDF")
+      ? entries[0].label
+      : "";
   const coaches = selected.filter((i) => i.m === 7).length,
     capacity = cfg.coachCols * cfg.coachRows;
   const presets = ["All", "Destination", "Panel", "Coach", "Clear"];
@@ -102,6 +118,7 @@ export function ExportCenter({
         format,
         actual && repeat,
         actual && cfg.labels,
+        custom,
         progress,
         controller.signal,
       );
@@ -218,6 +235,15 @@ export function ExportCenter({
                 <option key={t}>{t}</option>
               ))}
             </select>
+            {!!entries.length && (
+              <Filename
+                p={p}
+                label={description}
+                extension={extension}
+                value={custom}
+                change={rename}
+              />
+            )}
             <div className="tabs">
               <button
                 className={!actual ? "active" : ""}

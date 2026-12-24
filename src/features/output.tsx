@@ -1,3 +1,4 @@
+import { filenames } from "../engine/filename";
 import { Sheet, SheetArt, photosFor } from "./sheets";
 import React from "react";
 import { createRoot } from "react-dom/client";
@@ -17,9 +18,11 @@ export async function generate(
 
   repeat: boolean,
   labels: boolean,
+  custom: string,
   progress: (n: number) => void,
   signal: AbortSignal,
 ) {
+  const name = filenames(p, custom);
   await document.fonts.ready;
   const pdfMode = format.includes("PDF"),
     files: Record<string, Uint8Array> = {};
@@ -36,9 +39,12 @@ export async function generate(
       "For a large batch select up to 500 copies per export or turn off Repeat.",
     );
   let done = 0;
-  const folder =
-    (p.routes[p.link ? 1 : 0][0].replace(/[^0-9A-Za-z]/g, "") || "Train") +
-    "-RailStudio";
+  const multiple = items.length > 1 || (!pdfMode && total > 1);
+  const folder = name(
+    format === "Combined PDF" && items.length === 1 && !("cells" in items[0])
+      ? items[0].label
+      : "",
+  );
   try {
     for (const [index, i] of items.entries()) {
       signal.throwIfAborted();
@@ -55,11 +61,10 @@ export async function generate(
         i.m !== 7 && bg?.visible && bg.images.length
           ? await blend(bg, i.h)
           : "";
-      const base =
-        String(index + 1).padStart(3, "0") +
-        "-" +
-        i.label.replace(/[^\p{L}\p{M}\d-]+/gu, "-") +
-        (labels ? "-Qty" + opt.qty : "");
+      const base = name(
+        i.label + (multiple && labels ? " Qty " + opt.qty : ""),
+        multiple ? index : undefined,
+      );
       flushSync(() =>
         root.render(
           <svg
@@ -127,7 +132,9 @@ export async function generate(
           pdf.addImage(bytes, "PNG", 0, 0, i.w, i.h, base, "FAST");
         } else
           files[
-            base + (repeat ? "-" + (copy + 1) : "") + "." + format.toLowerCase()
+            (repeat && opt.qty > 1 ? name(i.label, index, copy) : base) +
+              "." +
+              format.toLowerCase()
           ] = bytes;
         progress(++done / total);
         await new Promise((r) => setTimeout(r, 5));

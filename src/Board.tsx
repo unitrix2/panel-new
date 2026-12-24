@@ -1,3 +1,6 @@
+import { filenames } from "./engine/filename";
+import { Filename } from "./features/Filename";
+import { Pencil } from "lucide-react";
 import { ImagePlus, Download } from "lucide-react";
 import { title as sideTitle, names } from "./model";
 import { Pick } from "./features/catalog";
@@ -230,15 +233,28 @@ export function Board({
     guideSet(null);
   }
 
+  const [custom, rename] = useState(""),
+    [editing, edit] = useState(false);
+  const description = m === 6 ? title : names[m] + " " + title;
   const save = (png: boolean) =>
-    exportBoard(ref.current!, names[m] + "-" + title, png).catch(() =>
-      alert("Export failed, try SVG"),
+    exportBoard(ref.current!, filenames(p, custom)(description), png).catch(
+      () => alert("Export failed, try SVG"),
     );
   return (
     <article className={view !== undefined ? "previewCard" : ""}>
       <div className="boardTop">
         <Pick id={m + "-" + side} />
-        <strong data-dir={title.startsWith("DN") ? "dn" : "up"}>{title}</strong>
+        <strong data-dir={title.startsWith("DN") ? "dn" : "up"}>
+          <button
+            className="nameToggle"
+            title="File name"
+            aria-expanded={editing}
+            onClick={() => edit(!editing)}
+          >
+            {title}
+            <Pencil />
+          </button>
+        </strong>
         <small>1220 × {H} mm</small>
         <span className="grow" />
         <button onClick={() => set({ sel: { part: parts[0], side } })}>
@@ -251,6 +267,15 @@ export function Board({
           <Download /> PNG
         </button>
       </div>
+      {editing && (
+        <Filename
+          p={p}
+          value={custom}
+          change={rename}
+          label={description}
+          extension="svg / .png"
+        />
+      )}
       <div className="stage">
         <svg
           ref={ref}

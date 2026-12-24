@@ -997,3 +997,53 @@ header .logo svg {
     padding-inline: 6px;
   }
 }
+
+.filename {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+article > .filename {
+  margin: 0 0 12px;
+  background: var(--tint);
+}
+.filename button {
+  padding: 4px 7px;
+  font-size: 11px;
+  color: var(--mark);
+}
+.filename button svg {
+  width: 13px;
+  height: 13px;
+}
+.filename output {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  background: none;
+  text-align: left;
+  padding: 7px 0 0;
+  width: auto;
+  font:
+    12px/1.5 Consolas,
+    monospace;
+}
+.boardTop strong .nameToggle,
+.boardTop strong .nameToggle:hover {
+  background: none;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+  min-height: 0;
+  gap: 5px;
+  font-weight: inherit;
+}
+.boardTop strong .nameToggle svg {
+  width: 11px;
+  height: 11px;
+}
