@@ -1,3 +1,6 @@
+import { Calculator as CalcIcon } from "lucide-react";
+import "./features/calculator/host.css";
+
 import { ask, Select, Colour } from "./Dialogs";
 import { logicalHeight } from "./engine/dimensions";
 import { dismiss, useDisclosureMotion } from "./motion";
@@ -53,6 +56,11 @@ import { Range, Check } from "./controls";
 const icons = [Route, PanelTop, Tags, Ticket, TramFront],
   labels = ["Destination", "Panel", "Name plate", "Unreserved", "Coach"];
 const nav = ["Train", "Design", "Layers"];
+const Calculator = React.lazy(() =>
+  import("./features/calculator/Calculator").then((m) => ({
+    default: m.Calculator,
+  })),
+);
 export default function Workspace() {
   useDisclosureMotion();
   const { p, mode, sel, undo, redo, status, ready } = useStore();
@@ -137,7 +145,9 @@ export default function Workspace() {
     switchTo(modes(link)[Math.max(0, index)]);
   }
   function exitModal() {
-    dismiss(document.querySelector(".exportBox,.library"), () => open(""));
+    dismiss(document.querySelector(".exportBox,.library,.calcWindow"), () =>
+      open(""),
+    );
   }
   function modal(v: string) {
     close();
@@ -414,6 +424,10 @@ export default function Workspace() {
           <button onClick={duplicate}>
             <Copy />
             Clone
+          </button>
+          <button aria-label="Calculator" onClick={() => modal("calculator")}>
+            <CalcIcon />
+            Calc
           </button>
           <span className="grow" />
           <button onClick={() => modal("export")}>
@@ -729,6 +743,17 @@ export default function Workspace() {
           only={only}
           toggle={toggle}
         />
+      )}
+      {popup === "calculator" && (
+        <React.Suspense
+          fallback={
+            <div className="shade">
+              <div className="toast">Opening calculator…</div>
+            </div>
+          }
+        >
+          <Calculator close={exitModal} />
+        </React.Suspense>
       )}
       {popup === "projects" && <Library close={exitModal} />}
       {["export", "preview"].includes(popup) && (
