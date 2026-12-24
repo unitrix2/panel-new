@@ -112,7 +112,9 @@ export function Inspector({
       style={
         loc
           ? { left: loc[0], top: loc[1], bottom: "auto", right: "auto" }
-          : undefined
+          : paper || a.x + (b.x || 0) > 660
+            ? { left: 14, right: "auto" }
+            : undefined
       }
     >
       <div className="handle" onPointerDown={begin}>

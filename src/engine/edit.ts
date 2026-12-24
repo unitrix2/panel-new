@@ -41,7 +41,7 @@ export function change(
       let x = same,
         y = same,
         dir = 1;
-      if (!same && match) {
+      if (!same && (match || (number(a) && number(target)))) {
         if (locks.fonts && props.size !== undefined) val.size = props.size;
         if (locks.colors && props.color) val.color = props.color;
         if (locks.badges && a.kind === "badge")
@@ -54,6 +54,7 @@ export function change(
           ] as const)
             if (k in props) Object.assign(val, { [k]: props[k] });
         if (
+          match &&
           locks.rows &&
           row &&
           (location(a) || number(a) || a.role === "corner")
@@ -89,6 +90,17 @@ export function change(
       }
       if (x && props.x !== undefined) val.x = (base.x || 0) + deltaX;
       if (y && props.y !== undefined) val.y = (base.y || 0) + deltaY * dir;
+      if (locks.rows && match && location(a) && row && props.y !== undefined)
+        val.y = (get(target).y || 0) + deltaY;
+      if (
+        locks.columns &&
+        location(a) &&
+        location(target) &&
+        row &&
+        target.id.split("-")[1] === a.id.split("-")[1] &&
+        props.x !== undefined
+      )
+        val.x = (get(target).x || 0) + deltaX;
       if (Object.keys(val).length)
         styles[key(m, s, a.id)] = { ...base, ...val };
     }
