@@ -238,7 +238,7 @@ export function Board({
     <article className={view !== undefined ? "previewCard" : ""}>
       <div className="boardTop">
         <Pick id={m + "-" + side} />
-        <strong>{title}</strong>
+        <strong data-dir={title.startsWith("DN") ? "dn" : "up"}>{title}</strong>
         <small>1220 × {H} mm</small>
         <span className="grow" />
         <button onClick={() => set({ sel: { part: parts[0], side } })}>

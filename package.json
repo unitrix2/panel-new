@@ -10,6 +10,7 @@
   "author": "",
   "description": "",
   "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
     "dexie": "^4.4.7",
     "fflate": "^0.8.4",
     "jspdf": "^4.2.1",

@@ -86,7 +86,7 @@ export function TrainForm() {
         return (
           <details key={j} open>
             <summary>
-              {j ? "Route " + String(j).padStart(2, "0") : "Train details"}
+              {j ? "Route " + String(j).padStart(2, "0") : "Route & train name"}
             </summary>
             {j > 1 && (
               <div className="connection">

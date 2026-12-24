@@ -1,3 +1,4 @@
+import { dismiss, useDisclosureMotion } from "./motion";
 import React, { useState, useEffect, useRef } from "react";
 import {
   TrainFront,
@@ -51,6 +52,7 @@ const icons = [Route, PanelTop, Tags, Ticket, TramFront],
   labels = ["Destination", "Panel", "Name plate", "Unreserved", "Coach"];
 const nav = ["Train", "Design", "Layers"];
 export default function Workspace() {
+  useDisclosureMotion();
   const { p, mode, sel, undo, redo, status, ready } = useStore();
   const [tab, show] = useState(0),
     [popup, open] = useState(""),
@@ -60,7 +62,12 @@ export default function Workspace() {
     [selected, filter] = useState(false),
     [side, view] = useState(-1),
     [night, dark] = useState(localStorage.getItem("railTheme") === "dark"),
-    [accent, paint] = useState(localStorage.getItem("accent") || "#e75234"),
+    [accent, paint] = useState(
+      localStorage.getItem("studioAccent") ||
+        (localStorage.getItem("accent") !== "#e75234" &&
+          localStorage.getItem("accent")) ||
+        "#5546df",
+    ),
     [message, notify] = useState("");
   const index = modes(p.link).indexOf(mode),
     m = index === -1 ? modes(p.link)[0] : mode;
@@ -68,6 +75,8 @@ export default function Workspace() {
     items = catalog(p),
     on = items.filter((i) => choice(p, i.id, i.base).on),
     qty = on.reduce((n, i) => n + choice(p, i.id, i.base).qty, 0);
+  const designCount =
+    m === 7 ? items.filter((i) => i.m === 7).length : boards.length;
   const visible = boards.filter(
     (s) =>
       (!boards.includes(side) || s === side) &&
@@ -90,6 +99,9 @@ export default function Workspace() {
     patch({ link });
     switchTo(modes(link)[Math.max(0, index)]);
   }
+  function exitModal() {
+    dismiss(document.querySelector(".exportBox,.library"), () => open(""));
+  }
   function modal(v: string) {
     close();
     open(v);
@@ -103,7 +115,7 @@ export default function Workspace() {
   }, [night]);
   useEffect(() => {
     document.documentElement.style.setProperty("--accent", accent);
-    localStorage.setItem("accent", accent);
+    localStorage.setItem("studioAccent", accent);
   }, [accent]);
   useEffect(() => {
     if (!sel || sel.part.kind !== "background") toggle(false);
@@ -117,9 +129,15 @@ export default function Workspace() {
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        if (popup === "export") return;
-        if (popup) open("");
-        else if (state().sel) close();
+        if (
+          document.querySelector(
+            '.exportBox button[aria-label="Close"]:disabled',
+          )
+        )
+          return;
+        if (popup) exitModal();
+        else if (state().sel)
+          dismiss(document.querySelector(".inspector"), close);
         else expand(false);
         return;
       }
@@ -255,10 +273,15 @@ export default function Workspace() {
           <span>
             <TrainFront />
           </span>
-          Rail <em>Studio</em>
+          <b>
+            Rail<em>Studio</em>
+          </b>
         </div>
         <div className="fileName">
-          {activeRoute[0] || "New train"}
+          <span className="trainTag">
+            <TrainFront />
+            {activeRoute[0] || "New train"}
+          </span>
           <small>
             <CloudCheck />
             {status}
@@ -300,7 +323,7 @@ export default function Workspace() {
         </button>
       </header>
       <div className="shell">
-        <div className="dock">
+        <div className="dock" style={{ "--tool": tab } as React.CSSProperties}>
           {[TrainFront, SlidersHorizontal, Layers3].map((I, i) => (
             <button
               key={i}
@@ -363,7 +386,7 @@ export default function Workspace() {
               <RefreshCw />
             </button>
           </div>
-          <div className="tabs trainType">
+          <div className="tabs trainType" data-linked={p.link}>
             {[false, true].map((v) => (
               <button
                 key={String(v)}
@@ -393,17 +416,19 @@ export default function Workspace() {
                   <Palette /> Accent
                 </h3>
                 <div className="line">
-                  {["#e75234", "#2455ca", "#007d75", "#7944bf"].map((c) => (
-                    <button
-                      key={c}
-                      aria-label={c}
-                      className="swatch"
-                      style={{ background: c }}
-                      onClick={() => paint(c)}
-                    >
-                      {accent === c && <CheckCircle2 />}
-                    </button>
-                  ))}
+                  {["#5546df", "#e75234", "#2455ca", "#007d75", "#7944bf"].map(
+                    (c) => (
+                      <button
+                        key={c}
+                        aria-label={c}
+                        className="swatch"
+                        style={{ background: c }}
+                        onClick={() => paint(c)}
+                      >
+                        {accent === c && <CheckCircle2 />}
+                      </button>
+                    ),
+                  )}
                 </div>
                 {m === 7 ? (
                   <TrainForm />
@@ -503,7 +528,7 @@ export default function Workspace() {
           </div>
         </section>
         <section className="workspace">
-          <nav>
+          <nav style={{ "--slot": index } as React.CSSProperties}>
             {icons.map((I, i) => (
               <button
                 key={i}
@@ -519,8 +544,9 @@ export default function Workspace() {
             <div className="line">
               <div>
                 <small className="kicker">
-                  {p.link ? "LINK TRAIN" : "NORMAL TRAIN"}　/　
-                  {p.link ? p.routes.length - 1 : 1} ROUTE{p.link ? "S" : ""}
+                  <span className="beacon" />
+                  {p.link ? "Link train" : "Normal train"} <i /> {designCount}{" "}
+                  {designCount === 1 ? "design" : "designs"}
                 </small>
                 <h2>{names[m]}</h2>
               </div>
@@ -596,6 +622,7 @@ export default function Workspace() {
               </div>
             )}
             <div className="tip">
+              <Settings2 />
               Select a board element to edit. Drag to position or use the arrow
               keys.
             </div>
@@ -637,9 +664,9 @@ export default function Workspace() {
           toggle={toggle}
         />
       )}
-      {popup === "projects" && <Library close={() => open("")} />}
+      {popup === "projects" && <Library close={exitModal} />}
       {["export", "preview"].includes(popup) && (
-        <ExportCenter initial={popup === "preview"} close={() => open("")} />
+        <ExportCenter initial={popup === "preview"} close={exitModal} />
       )}
       {message && <div className="toast">{message}</div>}
     </div>

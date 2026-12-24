@@ -1,3 +1,14 @@
+import { dismiss, useInspectorMotion } from "./motion";
+import {
+  GripVertical,
+  Minus,
+  Maximize2,
+  X,
+  Move,
+  LockKeyhole,
+  Palette,
+  Images,
+} from "lucide-react";
 import { routeChange } from "./model";
 import React, { useState } from "react";
 import { useStore, set, patch } from "./store";
@@ -48,6 +59,14 @@ export function Inspector({
     [tab, go] = useState(sel?.part.kind === "background" ? "Photos" : "Style"),
     [mini, fold] = useState(false),
     [loc, place] = useState<number[]>();
+  React.useLayoutEffect(() => {
+    const el = document.querySelector<HTMLElement>(".inspector");
+    if (!el || !loc || mini) return;
+    const x = Math.max(0, Math.min(loc[0], innerWidth - el.offsetWidth)),
+      y = Math.max(0, Math.min(loc[1], innerHeight - el.offsetHeight - 24));
+    if (x !== loc[0] || y !== loc[1]) place([x, y]);
+  }, [mini, tab]);
+  const { ref, capture } = useInspectorMotion(mini);
   if (!sel) return null;
   const s = sel.side,
     parts = layout(p, m, s),
@@ -89,7 +108,7 @@ export function Inspector({
     e.currentTarget.onpointermove = (ev) =>
       place([
         clamp(ev.clientX - dx, 0, innerWidth - box.width),
-        clamp(ev.clientY - dy, 0, innerHeight - box.height),
+        clamp(ev.clientY - dy, 0, innerHeight - box.height - 24),
       ]);
     const handle = e.currentTarget;
     handle.onlostpointercapture = () => (handle.onpointermove = null);
@@ -108,7 +127,8 @@ export function Inspector({
   }
   return (
     <aside
-      className="inspector"
+      ref={ref}
+      className={"inspector" + (mini ? " mini" : "")}
       style={
         loc
           ? { left: loc[0], top: loc[1], bottom: "auto", right: "auto" }
@@ -118,17 +138,28 @@ export function Inspector({
       }
     >
       <div className="handle" onPointerDown={begin}>
-        <b>⠿　{a.label}</b>
+        <GripVertical />
+        <b>{a.label}</b>
         <span className="grow" />
-        <button onClick={() => fold(!mini)}>{mini ? "+" : "−"}</button>
         <button
-          aria-label="Close"
+          aria-label={mini ? "Restore" : "Minimise"}
           onClick={() => {
-            toggle(false);
-            set({ sel: undefined });
+            capture();
+            fold(!mini);
           }}
         >
-          ×
+          {mini ? <Maximize2 /> : <Minus />}
+        </button>
+        <button
+          aria-label="Close"
+          onClick={() =>
+            dismiss(ref.current, () => {
+              toggle(false);
+              set({ sel: undefined });
+            })
+          }
+        >
+          <X />
         </button>
       </div>
       {!mini && (
@@ -140,11 +171,20 @@ export function Inspector({
                 key={t}
                 onClick={() => go(t)}
               >
+                {t === "Style" ? (
+                  <Palette />
+                ) : t === "Position" ? (
+                  <Move />
+                ) : t === "Locks" ? (
+                  <LockKeyhole />
+                ) : (
+                  <Images />
+                )}
                 {t}
               </button>
             ))}
           </div>
-          <div className="inside">
+          <div className="inside" key={current}>
             {current === "Photos" && (
               <Photos side={s} only={only} toggle={toggle} />
             )}
