@@ -101,7 +101,7 @@ export function Photos({
         />
         <Check label="Photo only" value={only} on={toggle} />
       </div>
-      {mode < 2 && (
+      {(mode < 2 || mode === 4) && (
         <Check
           label="Same background on UP and DN"
           value={p.bgSync}

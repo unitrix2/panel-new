@@ -1,0 +1,628 @@
+import React, { useState, useEffect, useRef } from "react";
+import {
+  TrainFront,
+  Route,
+  PanelTop,
+  Tags,
+  Ticket,
+  TramFront,
+  Settings2,
+  Layers3,
+  FolderOpen,
+  Download,
+  Undo2,
+  Redo2,
+  Copy,
+  Plus,
+  Sun,
+  Moon,
+  CloudCheck,
+  Maximize2,
+  Minimize2,
+  Eye,
+  EyeOff,
+  Minus,
+  Link2,
+  Palette,
+  RefreshCw,
+  CheckCircle2,
+  TriangleAlert,
+  ChevronDown,
+  Scan,
+  ImagePlus,
+  SlidersHorizontal,
+  LayoutGrid,
+} from "lucide-react";
+import { names, modes, sides, title, sample, key, clamp } from "./model";
+import { useStore, patch, set, state, travel } from "./store";
+import { layout, typography } from "./engine/layout";
+import { change } from "./engine/edit";
+import { Board } from "./Board";
+import { Inspector, Locks } from "./Inspector";
+import { TrainForm } from "./features/TrainForm";
+import { Library } from "./Library";
+import { ExportCenter } from "./features/ExportCenter";
+import { CoachGrid } from "./features/Coach";
+import { catalog, choice } from "./features/catalog";
+import { Range, Check } from "./controls";
+
+const icons = [Route, PanelTop, Tags, Ticket, TramFront],
+  labels = ["Destination", "Panel", "Name plate", "Unreserved", "Coach"];
+const nav = ["Train", "Design", "Layers"];
+export default function Workspace() {
+  const { p, mode, sel, undo, redo, status, ready } = useStore();
+  const [tab, show] = useState(0),
+    [popup, open] = useState(""),
+    [only, toggle] = useState(false),
+    [zoom, scale] = useState(100),
+    [focus, expand] = useState(false),
+    [selected, filter] = useState(false),
+    [side, view] = useState(-1),
+    [night, dark] = useState(localStorage.getItem("railTheme") === "dark"),
+    [accent, paint] = useState(localStorage.getItem("accent") || "#e75234"),
+    [message, notify] = useState("");
+  const index = modes(p.link).indexOf(mode),
+    m = index === -1 ? modes(p.link)[0] : mode;
+  const boards = sides(p, m),
+    items = catalog(p),
+    on = items.filter((i) => choice(p, i.id, i.base).on),
+    qty = on.reduce((n, i) => n + choice(p, i.id, i.base).qty, 0);
+  const visible = boards.filter(
+    (s) =>
+      (!boards.includes(side) || s === side) &&
+      (!selected || choice(p, m + "-" + s).on),
+  );
+  function close() {
+    set({ sel: undefined });
+    toggle(false);
+  }
+  function switchTo(n: number) {
+    close();
+    view(-1);
+    scale(100);
+    set({ mode: n });
+    show(0);
+    filter(false);
+  }
+  function type(link: boolean) {
+    if (link === p.link) return;
+    patch({ link });
+    switchTo(modes(link)[Math.max(0, index)]);
+  }
+  function modal(v: string) {
+    close();
+    open(v);
+  }
+  useEffect(() => {
+    if (index === -1) switchTo(m);
+  }, [index, m]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = night ? "dark" : "light";
+    localStorage.setItem("railTheme", night ? "dark" : "light");
+  }, [night]);
+  useEffect(() => {
+    document.documentElement.style.setProperty("--accent", accent);
+    localStorage.setItem("accent", accent);
+  }, [accent]);
+  useEffect(() => {
+    if (!sel || sel.part.kind !== "background") toggle(false);
+  }, [sel]);
+  useEffect(() => {
+    if (message) {
+      const timer = setTimeout(() => notify(""), 2300);
+      return () => clearTimeout(timer);
+    }
+  }, [message]);
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        if (popup === "export") return;
+        if (popup) open("");
+        else if (state().sel) close();
+        else expand(false);
+        return;
+      }
+      if (
+        popup ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement
+      )
+        return;
+      if ((e.ctrlKey || e.metaKey) && ["z", "y"].includes(e.key)) {
+        e.preventDefault();
+        travel(e.shiftKey || e.key === "y");
+        return;
+      }
+      const { sel, p, mode } = state();
+      if (sel && e.key.startsWith("Arrow")) {
+        const a = sel.part,
+          b = p.styles[key(mode, sel.side, a.id)] || {};
+        if (b.locked || a.kind === "background") return;
+        e.preventDefault();
+        let v =
+          (e.shiftKey ? 5 : 1) *
+          (["ArrowUp", "ArrowLeft"].includes(e.key) ? -1 : 1);
+        patch(
+          {
+            styles: change(
+              p,
+              mode,
+              sel.side,
+              a,
+              ["ArrowUp", "ArrowDown"].includes(e.key)
+                ? { y: (b.y || 0) + v }
+                : { x: (b.x || 0) + v },
+            ),
+          },
+          e.repeat,
+        );
+      }
+    }
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, [popup]);
+  const pinch = useRef({ d: 0, z: 100 });
+  if (!ready) return <div className="loading">Opening Rail Studio…</div>;
+  function reset(blank: boolean) {
+    if (
+      !confirm(
+        blank
+          ? "Clear current train details and keep designs?"
+          : "Restore the sample project?",
+      )
+    )
+      return;
+    close();
+    if (blank) {
+      const routes = structuredClone(p.routes);
+      for (const j of p.link ? routes.slice(1) : [routes[0]]) j.fill("");
+      patch({ routes, auto: true, head: ["", ""] });
+      switchTo(modes(p.link)[0]);
+    } else {
+      state().update({ ...sample(), link: p.link });
+      switchTo(modes(p.link)[0]);
+    }
+  }
+  async function duplicate() {
+    try {
+      await dbSave();
+      notify("Project copy saved in Projects");
+    } catch {
+      notify("Could not save a copy");
+    }
+  }
+  async function dbSave() {
+    const { db } = await import("./store");
+    await db
+      .table("library")
+      .put({
+        name:
+          (p.routes[p.link ? 1 : 0][0] || "Train") +
+          " · " +
+          new Date().toLocaleString(),
+        p,
+        mode: m,
+        design: false,
+      });
+  }
+  const issues = new Set<string>();
+  for (const s of boards)
+    if (m !== 7) {
+      const boxes: {
+        x: number;
+        y: number;
+        w: number;
+        h: number;
+        name: string;
+      }[] = [];
+      for (const a of layout(p, m, s)) {
+        const b = p.styles[key(m, s, a.id)] || {};
+        if (b.hidden || a.kind !== "text") continue;
+        const t = typography(a, p, b);
+        if (!a.value?.trim()) issues.add(a.label + " is blank");
+        else if (t.length / t.natural < 0.55)
+          issues.add(a.label + " is compressed");
+        const x =
+            a.x +
+            (b.x || 0) -
+            t.length * (b.align === "start" ? 0 : b.align === "end" ? 1 : 0.5),
+          y = a.y + (b.y || 0),
+          h = ((t.size * (b.height ?? 100)) / 100) * 0.7;
+        if (
+          x < 0 ||
+          x + t.length > 1220 ||
+          y - h < 0 ||
+          y > ([1, 3].includes(m) ? 457 : 153)
+        )
+          issues.add(a.label + " near edge");
+        if (
+          boxes.some(
+            (box) =>
+              x < box.x + box.w - 2 &&
+              x + t.length > box.x + 2 &&
+              y > box.y - box.h + 2 &&
+              y - h < box.y - 2,
+          )
+        )
+          issues.add("Check spacing near " + a.label);
+        boxes.push({ x, y, w: t.length, h, name: a.label });
+      }
+    }
+  const activeRoute = p.routes[p.link ? 1 : 0];
+  return (
+    <div className={"studio " + (focus ? "focus" : "")}>
+      <header>
+        <div className="logo">
+          <span>
+            <TrainFront />
+          </span>
+          Rail <em>Studio</em>
+        </div>
+        <div className="fileName">
+          {activeRoute[0] || "New train"}
+          <small>
+            <CloudCheck />
+            {status}
+          </small>
+        </div>
+        <span className="grow" />
+        <button title="Undo" disabled={!undo.length} onClick={() => travel()}>
+          <Undo2 />
+        </button>
+        <button
+          title="Redo"
+          disabled={!redo.length}
+          onClick={() => travel(true)}
+        >
+          <Redo2 />
+        </button>
+        <button title="Change theme" onClick={() => dark(!night)}>
+          {night ? <Sun /> : <Moon />}
+        </button>
+        <button title="New train" onClick={() => reset(true)}>
+          <Plus />
+          <span> New train</span>
+        </button>
+        <button title="Projects" onClick={() => modal("projects")}>
+          <FolderOpen />
+          <span>Projects</span>
+        </button>
+        <button className="primary" onClick={() => modal("export")}>
+          <Download />
+          Export <b>{on.length}</b>
+        </button>
+      </header>
+      <div className="shell">
+        <div className="dock">
+          {[TrainFront, SlidersHorizontal, Layers3].map((I, i) => (
+            <button
+              key={i}
+              className={tab === i ? "picked" : ""}
+              onClick={() => {
+                show(i);
+                expand(false);
+                if (innerWidth < 801)
+                  document
+                    .querySelector(".rail")
+                    ?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              <I />
+              {nav[i]}
+            </button>
+          ))}
+          <button
+            onClick={() => {
+              if (m === 7) {
+                show(0);
+                return;
+              }
+              set({
+                sel: {
+                  side: visible[0] ?? boards[0],
+                  part: layout(p, m, visible[0] ?? boards[0])[0],
+                },
+              });
+            }}
+          >
+            <ImagePlus />
+            Photos
+          </button>
+          <button onClick={duplicate}>
+            <Copy />
+            Clone
+          </button>
+          <span className="grow" />
+          <button onClick={() => modal("export")}>
+            <LayoutGrid />
+            Boards
+          </button>
+        </div>
+        <section className="rail">
+          <div className="line">
+            <h3>
+              {tab === 0
+                ? m === 7
+                  ? "Coach settings"
+                  : p.link
+                    ? "Linked routes"
+                    : "Train details"
+                : tab === 1
+                  ? "Design settings"
+                  : "Layers"}
+            </h3>
+            <span className="grow" />
+            <button title="Restore samples" onClick={() => reset(false)}>
+              <RefreshCw />
+            </button>
+          </div>
+          <div className="tabs trainType">
+            {[false, true].map((v) => (
+              <button
+                key={String(v)}
+                className={p.link === v ? "active" : ""}
+                onClick={() => type(v)}
+              >
+                {v ? <Link2 /> : <TrainFront />}
+                {v ? "Link train" : "Normal"}
+              </button>
+            ))}
+          </div>
+          <div className="railContents" key={m + "-" + tab}>
+            {tab === 0 && <TrainForm />}
+            {tab === 1 && (
+              <>
+                <h3>
+                  <Palette /> Accent
+                </h3>
+                <div className="line">
+                  {["#e75234", "#2455ca", "#007d75", "#7944bf"].map((c) => (
+                    <button
+                      key={c}
+                      aria-label={c}
+                      className="swatch"
+                      style={{ background: c }}
+                      onClick={() => paint(c)}
+                    >
+                      {accent === c && <CheckCircle2 />}
+                    </button>
+                  ))}
+                </div>
+                {m === 7 ? (
+                  <TrainForm />
+                ) : (
+                  <>
+                    <label className="line">
+                      Default ink
+                      <input
+                        type="color"
+                        value={p.ink}
+                        onChange={(e) => patch({ ink: e.target.value })}
+                      />
+                    </label>
+                    <Range
+                      name="Font size"
+                      min={60}
+                      max={125}
+                      value={p.size}
+                      on={(size) => patch({ size })}
+                    />
+                    <Range
+                      name="Text width"
+                      min={50}
+                      max={125}
+                      value={p.wide}
+                      on={(wide) => patch({ wide })}
+                    />
+                    <Range
+                      name="Border"
+                      min={0}
+                      max={8}
+                      step={0.5}
+                      value={p.border}
+                      on={(border) => patch({ border })}
+                    />
+                    <h3>Alignment & sync</h3>
+                    <Locks />
+                    <button
+                      onClick={() =>
+                        patch({
+                          styles: Object.fromEntries(
+                            Object.entries(p.styles).filter(
+                              ([k]) => !k.startsWith(m + ":"),
+                            ),
+                          ),
+                        })
+                      }
+                    >
+                      Reset layout
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+            {tab === 2 &&
+              (m === 7 ? (
+                <p>Coach styles are shared. Use Train to edit the series.</p>
+              ) : (
+                boards.map((s) => (
+                  <details key={s} open>
+                    <summary>{title(m, s)}</summary>
+                    {layout(p, m, s).map((a) => {
+                      const id = key(m, s, a.id),
+                        b = p.styles[id] || {};
+                      return (
+                        <div key={id} className="line">
+                          <button
+                            className="grow"
+                            onClick={() => {
+                              view(-1);
+                              filter(false);
+                              set({ sel: { part: a, side: s } });
+                            }}
+                          >
+                            {a.label}
+                          </button>
+                          {a.kind !== "background" && (
+                            <button
+                              onClick={() =>
+                                patch({
+                                  styles: {
+                                    ...p.styles,
+                                    [id]: { ...b, hidden: !b.hidden },
+                                  },
+                                })
+                              }
+                            >
+                              {b.hidden ? <EyeOff /> : <Eye />}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </details>
+                ))
+              ))}
+          </div>
+        </section>
+        <section className="workspace">
+          <nav>
+            {icons.map((I, i) => (
+              <button
+                key={i}
+                className={i === index ? "current" : ""}
+                onClick={() => switchTo(modes(p.link)[i])}
+              >
+                <I />
+                {labels[i]}
+              </button>
+            ))}
+          </nav>
+          <div className="canvas" key={m}>
+            <div className="line">
+              <div>
+                <small className="kicker">
+                  {p.link ? "LINK TRAIN" : "NORMAL TRAIN"}　/　
+                  {p.link ? p.routes.length - 1 : 1} ROUTE{p.link ? "S" : ""}
+                </small>
+                <h2>{names[m]}</h2>
+              </div>
+              <span className="grow" />
+              {boards.length > 1 && (
+                <select
+                  aria-label="Board view"
+                  value={side}
+                  onChange={(e) => {
+                    close();
+                    view(+e.target.value);
+                  }}
+                >
+                  <option value="-1">Show both</option>
+                  {boards.map((s) => (
+                    <option value={s} key={s}>
+                      {title(m, s)}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button title="Focus mode" onClick={() => expand(!focus)}>
+                {focus ? <Minimize2 /> : <Maximize2 />}
+              </button>
+            </div>
+            <div
+              className="previewArea"
+              onTouchStart={(e) => {
+                if (e.touches.length === 2) {
+                  const [a, b] = Array.from(e.touches);
+                  pinch.current = {
+                    d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+                    z: zoom,
+                  };
+                }
+              }}
+              onTouchMove={(e) => {
+                if (e.touches.length === 2 && pinch.current.d) {
+                  const [a, b] = Array.from(e.touches);
+                  scale(
+                    clamp(
+                      Math.round(
+                        (pinch.current.z *
+                          Math.hypot(
+                            a.clientX - b.clientX,
+                            a.clientY - b.clientY,
+                          )) /
+                          pinch.current.d,
+                      ),
+                      100,
+                      450,
+                    ),
+                  );
+                }
+              }}
+            >
+              {m === 7 ? (
+                <CoachGrid selected={selected} />
+              ) : (
+                visible.map((s) => (
+                  <Board key={s} side={s} zoom={zoom} onlyBg={only} />
+                ))
+              )}
+              {m !== 7 && !visible.length && (
+                <p>
+                  Nothing selected here. Turn off Selected only or open Export.
+                </p>
+              )}
+            </div>
+            {!!issues.size && (
+              <div className="warning">
+                <TriangleAlert /> {[...issues].join(" · ")}
+              </div>
+            )}
+            <div className="tip">
+              Select a board element to edit. Drag to position or use the arrow
+              keys.
+            </div>
+          </div>
+          <footer>
+            <Check label="Selected only" value={selected} on={filter} />
+            <span className="grow" />
+            {m !== 7 && (
+              <div className="line">
+                <button
+                  title="Zoom out"
+                  onClick={() => scale(Math.max(100, zoom - 25))}
+                >
+                  <Minus />
+                </button>
+                <button title="Fit" onClick={() => scale(100)}>
+                  <Scan />
+                  {zoom}%
+                </button>
+                <button
+                  title="Zoom in"
+                  onClick={() => scale(Math.min(450, zoom + 25))}
+                >
+                  <Plus />
+                </button>
+              </div>
+            )}
+            <span className="grow" />
+            <button onClick={() => modal("export")}>
+              {qty} pieces <ChevronDown />
+            </button>
+          </footer>
+        </section>
+      </div>
+      {sel && !popup && (
+        <Inspector
+          key={m + ":" + sel.side + ":" + sel.part.id}
+          only={only}
+          toggle={toggle}
+        />
+      )}
+      {popup === "projects" && <Library close={() => open("")} />}
+      {popup === "export" && <ExportCenter close={() => open("")} />}
+      {message && <div className="toast">{message}</div>}
+    </div>
+  );
+}

@@ -1,5 +1,14 @@
 import { z } from "zod";
-export const names = ["Destination", "Panel", "Link name plate", "Link panel"];
+export const names = [
+  "Destination",
+  "Panel",
+  "Link name plate",
+  "Link panel",
+  "Link destination",
+  "Name plate",
+  "Unreserved",
+  "Coach indication",
+];
 export const samples = [
   [
     "04167",
@@ -114,8 +123,84 @@ export const initialLocks = {
   languageGap: false,
 };
 export type Lock = keyof typeof initialLocks;
+
+const positive = z.number().int().min(1).max(999);
+const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
+const coach = z.object({
+  series: z.array(
+    z.object({
+      id: z.string(),
+      prefix: z.string(),
+      from: positive,
+      to: positive,
+      qty: positive,
+      single: z.boolean(),
+    }),
+  ),
+  style: z.enum(["fraction", "simple", "both"]),
+  double: z.boolean(),
+  doubleSimple: z.boolean(),
+  width: positive,
+  height: positive,
+  letter: z.number(),
+  digit: z.number(),
+  line: z.number(),
+  gap: z.number(),
+  span: z.number(),
+  ink: hex,
+  rule: hex,
+  background: hex,
+  border: z.number(),
+  font: z.string(),
+  numberFont: z.string(),
+  letterWidth: z.number(),
+  digitWidth: z.number(),
+});
+export type Coach = z.infer<typeof coach>;
+export const coachDefaults = (): Coach => ({
+  series: [
+    { id: "s", prefix: "S", from: 1, to: 5, qty: 1, single: false },
+    { id: "a", prefix: "A", from: 1, to: 1, qty: 1, single: false },
+  ],
+  style: "fraction",
+  double: true,
+  doubleSimple: false,
+  width: 320,
+  height: 250,
+  letter: 93,
+  digit: 95,
+  line: 3,
+  gap: 15,
+  span: 74,
+  ink: "#211a65",
+  rule: "#bf3646",
+  background: "#ffffff",
+  border: 1,
+  font: "Arial",
+  numberFont: "Arial",
+  letterWidth: 100,
+  digitWidth: 100,
+});
 export const schema = z.object({
   version: z.literal(1),
+  link: z.boolean().default(false),
+  coach: coach.default(coachDefaults),
+  plain: z.enum(["hi", "en", "inline", "stack", "separate"]).default("inline"),
+  general: z
+    .tuple([z.string(), z.string()])
+    .default(["अनारक्षित", "UNRESERVED"]),
+  selection: z
+    .record(
+      z.string(),
+      z.object({
+        on: z.boolean(),
+        qty: positive,
+        custom: z.string().optional(),
+        customNumber: z.string().optional(),
+      }),
+    )
+    .default({}),
+  order: z.array(z.number()).default([]),
   routes: z
     .array(z.array(z.string()).min(8))
     .min(3)
@@ -124,7 +209,7 @@ export const schema = z.object({
   auto: z.boolean(),
   styles: z.record(z.string(), nodeStyle),
   locks: z.record(z.string(), z.boolean()),
-  bg: z.array(background).length(8),
+  bg: z.array(background).min(8),
   ink: z.string().regex(/^#[0-9a-f]{6}$/i),
   size: z.number(),
   wide: z.number(),
@@ -135,12 +220,18 @@ export const schema = z.object({
 export type Project = z.infer<typeof schema>;
 export const sample = (): Project => ({
   version: 1,
+  link: false,
+  coach: coachDefaults(),
+  general: ["अनारक्षित", "UNRESERVED"],
+  plain: "inline",
+  selection: {},
+  order: [],
   routes: structuredClone(samples),
   head: ["कानपुर सेन्ट्रल - उधना जं0", "KANPUR CENTRAL - UDHANA Jn."],
   auto: true,
   styles: {},
   locks: { ...initialLocks },
-  bg: Array.from({ length: 8 }, blankBg),
+  bg: Array.from({ length: 16 }, blankBg),
   ink: "#1b155f",
   size: 100,
   wide: 100,
@@ -168,12 +259,46 @@ export type Part = {
 export const key = (mode: number, side: number, id: string) =>
   [mode, side, id].join(":");
 export const bgIndex = (p: Project, m: number, s: number) =>
-  m * 2 + (p.bgSync && m < 2 ? 0 : s);
-export const height = (mode: number) => (mode % 2 ? 457 : 153);
+  m === 5
+    ? 10 + s
+    : m === 6
+      ? 15
+      : m * 2 + (p.bgSync && (m < 2 || m === 4) ? 0 : s);
+export const height = (mode: number) => ([1, 3].includes(mode) ? 457 : 153);
 export const clamp = (v: number, a: number, b: number) =>
   Math.min(b, Math.max(a, v));
 export function checked(v: unknown) {
   const p = schema.parse(v);
   p.locks = { ...initialLocks, ...p.locks };
+  while (p.bg.length < 16) p.bg.push(blankBg());
   return p;
 }
+
+export function routeChange(p: Project, j: number, i: number, v: string) {
+  const routes = p.routes.map((r) => [...r]);
+  routes[j][i] = v;
+  if (j > 1 && (i === 2 || i === 3)) routes[j - 1][i + 2] = v;
+  if (j > 0 && j < routes.length - 1 && (i === 4 || i === 5))
+    routes[j + 1][i - 2] = v;
+  return routes;
+}
+export const modes = (link: boolean) =>
+  link ? [4, 3, 2, 6, 7] : [0, 1, 5, 6, 7];
+export const sides = (p: Project, m: number) =>
+  m === 5
+    ? p.plain === "separate"
+      ? [0, 1]
+      : [["hi", "en", "inline", "stack"].indexOf(p.plain)]
+    : [3, 6, 7].includes(m)
+      ? [0]
+      : [0, 1];
+export const title = (m: number, s: number) =>
+  m === 3
+    ? "Combined"
+    : m === 6
+      ? "Unreserved"
+      : [2, 5].includes(m)
+        ? ["Hindi", "English", "Bilingual", "Two lines"][s]
+        : s
+          ? "DN"
+          : "UP";

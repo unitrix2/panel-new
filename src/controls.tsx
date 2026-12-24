@@ -27,10 +27,17 @@ export function Range({
         value={value}
         onChange={(e) => on(+e.target.value)}
       />
-      <output>
-        {+value.toFixed(1)}
-        {unit}
-      </output>
+      <input
+        type="number"
+        aria-label={name + " value"}
+        min={min}
+        max={max}
+        step={step}
+        value={+value.toFixed(2)}
+        onChange={(e) =>
+          on(Math.max(min, Math.min(max, Number(e.target.value))))
+        }
+      />
     </label>
   );
 }

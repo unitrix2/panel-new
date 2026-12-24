@@ -2,12 +2,14 @@
 
 [Open the designer](https://unitrix2.github.io/panel-new/)
 
-The four design views share train details in two pairs. Destination and Panel share a route. Link name plate and Link panel share two routes, with separate short badge names and full titles.
+Choose Normal for one route or Link for connected routes. Destination, panel and name plate use the selected train details. Coach and unreserved boards are shared. Unreserved is opt-in. Coach dimensions default to 320 × 250 mm for the complete flat artwork. Confirm the measurements before printing.
 
 ## Development
 
 Use Node 22, then run `npm ci`, `npm run dev` and `npm run build`. GitHub Actions publishes dist on pushes to main.
 
+- src/Workspace.tsx connects navigation, the editor and mobile controls.
+- src/features contains train forms, coach plates, the board catalogue and batch export.
 - src/model.ts defines project data, defaults, dimensions and import validation.
 - src/engine/layout.ts assigns logical roles and positions in millimetres.
 - src/engine/edit.ts propagates changes within logical groups.
@@ -21,4 +23,4 @@ Use Node 22, then run `npm ci`, `npm run dev` and `npm run build`. GitHub Action
 
 Photos and projects stay in the browser profile. On a shared device others using that profile may see them. Download a project JSON before clearing site data. The JSON includes images. Imported trial files transfer train details only.
 
-Print fits previews to A4. SVG uses nominal physical dimensions and references installed fonts. Check a proof before printing. This is the independent board designer preview, not the production order management system.
+The export centre supports A4 proofs and actual-size raster PDFs, plus SVG and PNG downloads. Multiple separate files are bundled as ZIP. The folded view is a preview only. SVG uses nominal physical dimensions and references installed fonts. Check a proof before printing. This is the independent board designer preview, not the production order management system.

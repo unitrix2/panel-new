@@ -1,3 +1,4 @@
+import { routeChange } from "./model";
 import React, { useState } from "react";
 import { useStore, set, patch } from "./store";
 import { Lock, Style, key, height, clamp } from "./model";
@@ -99,8 +100,7 @@ export function Inspector({
         name={label}
         value={p.routes[j][i]}
         on={(v) => {
-          const routes = structuredClone(p.routes);
-          routes[j][i] = v;
+          const routes = routeChange(p, j, i, v);
           patch({ routes });
         }}
       />
@@ -168,7 +168,13 @@ export function Inspector({
                     </button>
                   ))}
                 </div>
-                {range("angle", "Rotation", 0, -180, 180)}
+                {range(
+                  "angle",
+                  "Rotation",
+                  a.role === "slash" ? -57 : 0,
+                  -180,
+                  180,
+                )}
                 {range("z", "Layer", 0, -10, 10)}
                 <Check
                   label="Lock dragging"
@@ -182,6 +188,17 @@ export function Inspector({
             )}
             {current === "Style" && (
               <>
+                {a.role === "general" && (
+                  <Field
+                    name={a.label}
+                    value={a.value || ""}
+                    on={(v) => {
+                      const general: [string, string] = [...p.general];
+                      general[a.hi ? 0 : 1] = v;
+                      patch({ general });
+                    }}
+                  />
+                )}
                 {a.field && field(a.field[0], a.field[1], a.label)}
                 {a.role === "link" && (
                   <>
@@ -318,7 +335,7 @@ export function Inspector({
                     {range(
                       "weight",
                       "Thickness",
-                      divider ? 2.6 : a.h * 0.2,
+                      a.role === "slash" ? 12 : divider ? 2.6 : a.h * 0.2,
                       1,
                       18,
                       0.2,
@@ -326,7 +343,14 @@ export function Inspector({
                     {range("gap", "Gap", divider ? 4 : a.h * 0.14, 0, 22)}
                   </>
                 )}
-                {divider && range("dash", "Dash length", 4, 0, 30)}
+                {divider &&
+                  range(
+                    "dash",
+                    "Dash length",
+                    a.role === "slash" ? 0 : 4,
+                    0,
+                    30,
+                  )}
                 {a.kind === "curve" &&
                   range("depth", "Curve depth", a.h, 5, 170)}
                 {paper ? (

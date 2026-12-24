@@ -11,12 +11,18 @@ export function change(
 ) {
   const styles = { ...p.styles },
     locks = p.locks;
-  const sides = m < 2 && locks.sync ? [side, 1 - side] : [side];
+  const sides = (m < 2 || m === 4) && locks.sync ? [side, 1 - side] : [side];
   for (const s of sides) {
     const mirrored = s !== side && location(part);
-    const id = mirrored
-      ? part.id.replace(/-([01])-/, (x, i) => (i === "1" ? "-0-" : "-1-"))
-      : part.id;
+    const id =
+      mirrored && m === 4
+        ? part.id.replace(
+            /-(\d+)-/,
+            (_, i) => "-" + (p.routes.length - 1 - Number(i)) + "-",
+          )
+        : mirrored
+          ? part.id.replace(/-([01])-/, (x, i) => (i === "1" ? "-0-" : "-1-"))
+          : part.id;
     const all = layout(p, m, s),
       target = all.find((a) => a.id === id);
     if (!target) continue;
@@ -35,7 +41,14 @@ export function change(
       const base = get(a),
         same = a.id === id;
       if (base.locked && !same) continue;
-      const row = a.row === target.row || locks.links;
+      const row =
+        a.row === target.row ||
+        locks.links ||
+        (m === 4 &&
+          number(a) &&
+          number(target) &&
+          a.role === target.role &&
+          locks.rows);
       const match = a.role === target.role;
       const val: Style = same ? { ...props } : {};
       let x = same,
@@ -70,7 +83,18 @@ export function change(
         x = true;
         y = true;
       }
-      if (row && number(target)) {
+      if (
+        m === 4 &&
+        locks.rows &&
+        number(a) &&
+        number(target) &&
+        !match &&
+        locks.equal
+      ) {
+        y = true;
+        dir = -1;
+      }
+      if (row && number(target) && a.row === target.row) {
         if (locks.center && (number(a) || a.kind === "arrow")) x = true;
         if (locks.equal && number(a) && !match) {
           y = true;

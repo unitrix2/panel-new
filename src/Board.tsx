@@ -1,3 +1,6 @@
+import { ImagePlus, Download } from "lucide-react";
+import { title as sideTitle, names } from "./model";
+import { Pick } from "./features/catalog";
 import React, { useEffect, useRef, useState } from "react";
 import { bgIndex, clamp, height, key, Part, Project, Style } from "./model";
 import { layout, typography } from "./engine/layout";
@@ -5,7 +8,7 @@ import { blend } from "./engine/blend";
 import { exportBoard } from "./engine/export";
 import { change } from "./engine/edit";
 import { patch, set, state, useStore } from "./store";
-function artwork(a: Part, p: Project, b: Style) {
+export function artwork(a: Part, p: Project, b: Style) {
   const color = b.color ?? (a.white ? "#ffffff" : p.ink),
     w = b.width ?? a.w,
     h = b.height ?? a.h;
@@ -111,9 +114,11 @@ function artwork(a: Part, p: Project, b: Style) {
           />
           <path
             stroke={color}
-            strokeWidth={b.weight ?? 2.6}
+            strokeWidth={b.weight ?? (a.role === "slash" ? 12 : 2.6)}
             strokeDasharray={
-              (b.dash ?? 4) ? (b.dash ?? 4) + " " + (b.gap ?? 4) : undefined
+              (b.dash ?? (a.role === "slash" ? 0 : 4))
+                ? (b.dash ?? (a.role === "slash" ? 0 : 4)) + " " + (b.gap ?? 4)
+                : undefined
             }
             d={"M-" + w / 2 + " 0H" + w / 2}
           />
@@ -122,15 +127,18 @@ function artwork(a: Part, p: Project, b: Style) {
   }
 }
 export function Board({
+  view,
   side,
   onlyBg,
   zoom,
 }: {
   side: number;
+  view?: number;
   onlyBg: boolean;
   zoom: number;
 }) {
-  const { p, mode: m, sel } = useStore(),
+  const { p, mode, sel } = useStore(),
+    m = view ?? mode,
     parts = layout(p, m, side),
     H = height(m),
     idx = bgIndex(p, m, side),
@@ -176,19 +184,14 @@ export function Board({
       clearTimeout(timer);
     };
   }, [bg, H]);
-  const title =
-    m === 3
-      ? "Link panel"
-      : m === 2
-        ? ["Hindi", "English"][side]
-        : ["UP", "DN"][side];
+  const title = sideTitle(m, side);
   const style = (a: Part) => p.styles[key(m, side, a.id)] || {};
   const pos = (e: React.PointerEvent) =>
     new DOMPoint(e.clientX, e.clientY).matrixTransform(
       ref.current!.getScreenCTM()!.inverse(),
     );
   function start(e: React.PointerEvent, a: Part) {
-    if (!e.isPrimary || e.button) return;
+    if (view !== undefined || !e.isPrimary || e.button) return;
     e.stopPropagation();
     set({ sel: { part: a, side } });
     if (a.kind === "background" || style(a).locked) return;
@@ -226,27 +229,26 @@ export function Board({
     drag.current = null;
     guideSet(null);
   }
-  const paper = style(parts[0]);
+
   const save = (png: boolean) =>
-    exportBoard(
-      ref.current!,
-      ["Destination", "Panel", "Nameplate", "Link"][m] + "-" + title,
-      png,
-    ).catch(() => alert("Export failed, try SVG"));
+    exportBoard(ref.current!, names[m] + "-" + title, png).catch(() =>
+      alert("Export failed, try SVG"),
+    );
   return (
-    <article>
+    <article className={view !== undefined ? "previewCard" : ""}>
       <div className="boardTop">
+        <Pick id={m + "-" + side} />
         <strong>{title}</strong>
         <small>1220 × {H} mm</small>
         <span className="grow" />
         <button onClick={() => set({ sel: { part: parts[0], side } })}>
-          Photos{bg.images.length ? " · " + bg.images.length : ""}
+          <ImagePlus /> Photos{bg.images.length ? " · " + bg.images.length : ""}
         </button>
         <button disabled={busy} onClick={() => save(false)}>
           SVG
         </button>
         <button disabled={busy} onClick={() => save(true)}>
-          PNG
+          <Download /> PNG
         </button>
       </div>
       <div className="stage">
@@ -259,57 +261,15 @@ export function Board({
           onPointerCancel={end}
           onPointerDown={(e) => start(e, parts[0])}
         >
-          <rect width="1220" height={H} fill={paper.color || "white"} />
-          {photo && bg.visible && (
-            <image
-              href={photo}
-              opacity={bg.opacity / 100}
-              width={1220}
-              height={H}
-              pointerEvents="none"
-            />
-          )}
-          {!onlyBg &&
-            parts
-              .slice(1)
-              .sort((a, b) => (style(a).z || 0) - (style(b).z || 0))
-              .map((a) => {
-                const t = style(a);
-                if (t.hidden) return null;
-                const chosen = sel?.side === side && sel.part.id === a.id;
-                return (
-                  <g
-                    key={a.id}
-                    data-id={a.id}
-                    className={"element " + (chosen ? "chosen" : "")}
-                    onPointerDown={(e) => start(e, a)}
-                    transform={
-                      "translate(" +
-                      (a.x + (t.x || 0)) +
-                      " " +
-                      (a.y + (t.y || 0)) +
-                      ") rotate(" +
-                      (t.angle || 0) +
-                      ")"
-                    }
-                    opacity={(t.opacity ?? 100) / 100}
-                  >
-                    {artwork(a, p, t)}
-                  </g>
-                );
-              })}
-          {!onlyBg && (
-            <rect
-              x={p.border / 2}
-              y={p.border / 2}
-              width={1220 - p.border}
-              height={H - p.border}
-              stroke="#202020"
-              strokeWidth={p.border}
-              fill="none"
-              pointerEvents="none"
-            />
-          )}
+          <Artwork
+            p={p}
+            m={m}
+            side={side}
+            photo={photo}
+            onlyBg={onlyBg}
+            start={start}
+            sel={sel}
+          />{" "}
           {guide && (
             <path
               data-editor="1"
@@ -322,5 +282,85 @@ export function Board({
         </svg>
       </div>
     </article>
+  );
+}
+
+export function Artwork({
+  p,
+  m,
+  side,
+  photo,
+  onlyBg = false,
+  start = () => {},
+  sel,
+}: {
+  p: Project;
+  m: number;
+  side: number;
+  photo: string;
+  onlyBg?: boolean;
+  start?: (e: React.PointerEvent, a: Part) => void;
+  sel?: { side: number; part: Part };
+}) {
+  const parts = layout(p, m, side),
+    H = height(m),
+    bg = p.bg[bgIndex(p, m, side)],
+    style = (a: Part) => p.styles[key(m, side, a.id)] || {},
+    paper = style(parts[0]);
+  return (
+    <>
+      {" "}
+      <rect width="1220" height={H} fill={paper.color || "white"} />
+      {photo && bg.visible && (
+        <image
+          href={photo}
+          opacity={bg.opacity / 100}
+          width={1220}
+          height={H}
+          pointerEvents="none"
+        />
+      )}
+      {!onlyBg &&
+        parts
+          .slice(1)
+          .sort((a, b) => (style(a).z || 0) - (style(b).z || 0))
+          .map((a) => {
+            const t = style(a);
+            if (t.hidden) return null;
+            const chosen = sel?.side === side && sel.part.id === a.id;
+            return (
+              <g
+                key={a.id}
+                data-id={a.id}
+                className={"element " + (chosen ? "chosen" : "")}
+                onPointerDown={(e) => start(e, a)}
+                transform={
+                  "translate(" +
+                  (a.x + (t.x || 0)) +
+                  " " +
+                  (a.y + (t.y || 0)) +
+                  ") rotate(" +
+                  (t.angle ?? (a.role === "slash" ? -57 : 0)) +
+                  ")"
+                }
+                opacity={(t.opacity ?? 100) / 100}
+              >
+                {artwork(a, p, t)}
+              </g>
+            );
+          })}
+      {!onlyBg && (
+        <rect
+          x={p.border / 2}
+          y={p.border / 2}
+          width={1220 - p.border}
+          height={H - p.border}
+          stroke="#202020"
+          strokeWidth={p.border}
+          fill="none"
+          pointerEvents="none"
+        />
+      )}
+    </>
   );
 }

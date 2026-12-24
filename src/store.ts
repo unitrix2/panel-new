@@ -55,7 +55,11 @@ export function load(project: unknown) {
 export async function start() {
   try {
     const v = await db.table("drafts").get("last");
-    if (v) set({ p: checked(v.p), mode: v.mode });
+    if (v) {
+      const p = checked(v.p);
+      if (v.p.link === undefined) p.link = [2, 3].includes(v.mode);
+      set({ p, mode: v.mode });
+    }
     set({ status: "Saved locally" });
   } catch {
     set({ status: "Use JSON backup" });

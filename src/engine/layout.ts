@@ -72,7 +72,7 @@ export function layout(p: Project, m: number, s: number) {
     w: 1220,
     h: H,
   });
-  if (m % 2)
+  if (m === 1 || m === 3)
     put({
       id: "curve",
       role: "curve",
@@ -84,7 +84,7 @@ export function layout(p: Project, m: number, s: number) {
       w: 1220,
       h: m === 1 ? 100 : 40,
     });
-  if (m >= 2)
+  if (m === 2 || m === 3)
     put({
       id: "divider",
       role: "divider",
@@ -164,7 +164,72 @@ export function layout(p: Project, m: number, s: number) {
         );
       }
   }
-  const r = p.routes[0];
+  const r = p.routes[0],
+    legs = p.routes.length - 1;
+  if (m === 4) {
+    const factor = 2 / legs,
+      step = 900 / legs;
+    for (let i = 0; i <= legs; i++) {
+      const n = rev ? legs - i : i,
+        j = n === 0 ? 1 : n,
+        k = n === 0 ? 2 : 4;
+      for (let l = 0; l < 2; l++)
+        txt(
+          "station0-" + i + "-" + l,
+          l ? "en" : "hi",
+          0,
+          "Station " + (n + 1) + (l ? " · English" : " · Hindi"),
+          160 + i * step,
+          l ? 117 : 72,
+          Math.min(290, step * 0.64),
+          l ? 34 : 43,
+          p.routes[j][k + l],
+          !l,
+          [j, k + l],
+        );
+      if (i < legs)
+        arrow(
+          rev ? legs - i : i + 1,
+          160 + (i + 0.5) * step,
+          76,
+          0.74 * factor,
+          rev,
+        );
+    }
+  }
+  if (m === 5 || m === 6) {
+    const text = m === 6 ? p.general : r.slice(6, 8);
+    const inline = m === 6 || s === 2;
+    for (let j = 0; j < 2; j++) {
+      if (!inline && s < 2 && s !== j) continue;
+      const t = txt(
+        "plain" + j,
+        j ? "en" : "hi",
+        0,
+        j ? "English" : "Hindi",
+        inline ? (j ? 920 : 302) : 610,
+        inline ? 105 : s === 3 ? (j ? 137 : 65) : 110,
+        inline ? 520 : 1150,
+        inline ? (j ? 71 : 78) : s === 3 ? 57 : 94,
+        text[j],
+        !j,
+        m === 6 ? undefined : [0, 6 + j],
+      );
+      if (m === 6) t.role = "general";
+    }
+    if (inline)
+      put({
+        id: "slash",
+        role: "slash",
+        kind: "divider",
+        label: "Separator",
+        row: 0,
+        x: 610,
+        y: 76,
+        w: 95,
+        h: 12,
+      });
+  }
   if (m === 0) {
     stations(0, rev ? 222 : 250, rev ? 950 : 1000, 68, 59, 58, 444, rev);
     arrow(0, rev ? 548 : 644, 78, 1.02, rev);
@@ -335,5 +400,43 @@ export function layout(p: Project, m: number, s: number) {
       stations(row, 300, 950, y + 143, 46, 43, 452);
       arrow(row, 610, y + 153, 0.74);
     }
+
+  if ((m === 2 || m === 3) && legs > 2) {
+    const factor = 2 / legs;
+    for (const a of parts) {
+      if (a.id === "divider") {
+        a.y = H / legs;
+        continue;
+      }
+      if (a.row < 1) continue;
+      a.y *= factor;
+      a.h *= factor;
+      if (a.baseSize) a.baseSize *= factor;
+      if (a.kind === "arrow") a.w *= factor;
+    }
+    for (let j = 3; j <= legs; j++) {
+      put({
+        ...parts.find((a) => a.id === "divider")!,
+        id: "divider" + j,
+        y: ((j - 1) * H) / legs,
+      });
+      for (const orig of parts.filter((a) => a.row === 2)) {
+        const a = {
+          ...orig,
+          id: orig.id.replace("2", String(j)),
+          row: j,
+          y: orig.y + ((j - 2) * H) / legs,
+          label: orig.label.replace("2", String(j)),
+        };
+        if (orig.field) {
+          a.field = [j, orig.field[1]];
+          a.value = p.routes[j][orig.field[1]];
+        }
+        if (orig.role === "link")
+          a.value = p.routes[j].slice(8, 10).join(" / ");
+        put(a);
+      }
+    }
+  }
   return parts;
 }
