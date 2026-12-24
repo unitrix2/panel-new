@@ -21,8 +21,24 @@ export function pick(
   base = 1,
 ) {
   const { p } = state();
+  const m = Number(id.split("-")[0]);
+  const linked =
+    value.qty && p.linkedQty.includes(m)
+      ? Object.fromEntries(
+          catalog(p)
+            .filter((i) => i.m === m)
+            .map((i) => [
+              i.id,
+              { ...choice(p, i.id, i.base), qty: value.qty! },
+            ]),
+        )
+      : {};
   patch({
-    selection: { ...p.selection, [id]: { ...choice(p, id, base), ...value } },
+    selection: {
+      ...p.selection,
+      ...linked,
+      [id]: { ...choice(p, id, base), ...value },
+    },
   });
 }
 export function Pick({ id, base = 1 }: { id: string; base?: number }) {
@@ -65,7 +81,7 @@ export function catalog(p: Project) {
           m,
           s,
           id: m + "-" + s,
-          label: m === 6 ? "Unreserved" : names[m] + " · " + title(m, s),
+          label: m === 6 ? title(m, s) : names[m] + " · " + title(m, s),
           w: 1220,
           h: height(m),
           base: 1,
@@ -103,5 +119,7 @@ export function catalog(p: Project) {
     const idx = p.order.indexOf(v.m);
     return idx < 0 ? 100 : idx;
   };
-  return all.sort((a, b) => rank(a) - rank(b));
+  const seq = (i: Item) =>
+    p.sequence.indexOf(i.id) < 0 ? Infinity : p.sequence.indexOf(i.id);
+  return all.sort((a, b) => rank(a) - rank(b) || seq(a) - seq(b));
 }

@@ -1,3 +1,4 @@
+import { Sheet, SheetArt, photosFor } from "./sheets";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -13,7 +14,7 @@ export async function generate(
   p: Project,
   items: Item[],
   format: Format,
-  actual: boolean,
+
   repeat: boolean,
   labels: boolean,
   progress: (n: number) => void,
@@ -41,6 +42,13 @@ export async function generate(
   try {
     for (const [index, i] of items.entries()) {
       signal.throwIfAborted();
+      const page = "cells" in i ? (i as Sheet) : null,
+        photos = page
+          ? await photosFor(
+              p,
+              page.cells.map((c) => c.item),
+            )
+          : {};
       const opt = choice(p, i.id, i.base),
         bg = p.bg[bgIndex(p, i.m, i.s)];
       const photo =
@@ -59,7 +67,9 @@ export async function generate(
             width={i.w + "mm"}
             height={i.h + "mm"}
           >
-            {i.m === 7 ? (
+            {page ? (
+              <SheetArt p={p} page={page} photos={photos} />
+            ) : i.m === 7 ? (
               <CoachArt item={i} p={p} />
             ) : (
               <Artwork p={p} m={i.m} side={i.s} photo={photo} />
@@ -77,8 +87,9 @@ export async function generate(
         bytes = new Uint8Array(await serialize().arrayBuffer());
       else {
         const canvas = document.createElement("canvas");
-        canvas.width = i.w * 3;
-        canvas.height = i.h * 3;
+        const density = page ? Math.min(12, 4200 / Math.max(i.w, i.h)) : 3;
+        canvas.width = Math.round(i.w * density);
+        canvas.height = Math.round(i.h * density);
         svg.setAttribute("width", String(canvas.width));
         svg.setAttribute("height", String(canvas.height));
         const url = URL.createObjectURL(serialize()),
@@ -102,9 +113,9 @@ export async function generate(
       for (let copy = 0; copy < (repeat ? opt.qty : 1); copy++) {
         signal.throwIfAborted();
         if (PDF) {
-          const landscape = actual && i.w > i.h,
+          const landscape = i.w > i.h,
             orientation = landscape ? "landscape" : "portrait",
-            size: "a4" | [number, number] = actual ? [i.w, i.h] : "a4";
+            size: [number, number] = [i.w, i.h];
           if (!pdf)
             pdf = new PDF({
               unit: "mm",
@@ -113,23 +124,7 @@ export async function generate(
               compress: true,
             });
           else pdf.addPage(size, orientation);
-          const scale = actual ? 1 : Math.min(190 / i.w, 253 / i.h);
-          if (!actual) {
-            pdf.setFontSize(13);
-            pdf.text(i.label.replace(/[^ -~]/g, " "), 10, 15);
-            if (labels)
-              pdf.text("Qty: " + opt.qty, 198, 15, { align: "right" });
-          }
-          pdf.addImage(
-            bytes,
-            "PNG",
-            actual ? 0 : (210 - i.w * scale) / 2,
-            actual ? 0 : 24,
-            i.w * scale,
-            i.h * scale,
-            base,
-            "FAST",
-          );
+          pdf.addImage(bytes, "PNG", 0, 0, i.w, i.h, base, "FAST");
         } else
           files[
             base + (repeat ? "-" + (copy + 1) : "") + "." + format.toLowerCase()

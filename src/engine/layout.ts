@@ -24,7 +24,7 @@ export function typography(part: Part, p: Project, a: Style) {
 export function layout(p: Project, m: number, s: number) {
   const H = height(m),
     parts: Part[] = [],
-    rev = s === 1;
+    rev = s % 2 === 1;
   const style = (id: string) => p.styles[key(m, s, id)] || {};
   const put = (a: Part) => {
     parts.push(a);
@@ -438,5 +438,47 @@ export function layout(p: Project, m: number, s: number) {
       }
     }
   }
-  return parts;
+  if (s < 2 || m === 5) return parts;
+  const hi = s < 4;
+  return parts.filter((a) => {
+    if (a.id === "slash") return false;
+    if (a.kind !== "text") return true;
+    if (a.role === "link") {
+      a.value = p.routes[a.row][hi ? 8 : 9];
+      a.hi = hi;
+      a.field = [a.row, hi ? 8 : 9];
+      return true;
+    }
+    if (!/^(station|heading|train|plain)/.test(a.id)) return true;
+    if (!!a.hi !== hi) return false;
+    const scale = 2 / legs;
+    let size = hi ? 82 : 68,
+      center = 76.5;
+    if (m === 6) {
+      a.x = 610;
+      a.w = 1150;
+      size = 94;
+    }
+    if (m === 4) size = hi ? 64 : 54;
+    if (m === 3) {
+      size = (hi ? 60 : 52) * scale;
+      center = ((a.row - 1) * 228 + 153) * scale;
+    }
+    if (m === 1) {
+      if (a.id.startsWith("heading")) {
+        center = 83;
+        size = hi ? 72 : 61;
+        a.w = 810;
+      } else if (a.id.startsWith("train")) {
+        center = 207;
+        size = hi ? 86 : 70;
+      } else {
+        center = 332;
+        size = hi ? 67 : 57;
+      }
+    }
+    a.baseSize = a.h = size;
+    a.y = center + size * (hi ? 0.34 : 0.36);
+    return true;
+  });
 }

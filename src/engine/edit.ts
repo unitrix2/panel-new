@@ -11,7 +11,7 @@ export function change(
 ) {
   const styles = { ...p.styles },
     locks = p.locks;
-  const sides = (m < 2 || m === 4) && locks.sync ? [side, 1 - side] : [side];
+  const sides = (m < 2 || m === 4) && locks.sync ? [side, side ^ 1] : [side];
   for (const s of sides) {
     const mirrored = s !== side && location(part);
     const id =

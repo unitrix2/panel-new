@@ -1,3 +1,5 @@
+import { Proof, defaults, pages, Settings } from "./sheets";
+import { pick } from "./catalog";
 import React, { useState } from "react";
 import {
   ArrowUp,
@@ -12,23 +14,65 @@ import { patch, useStore } from "../store";
 import { Check } from "../controls";
 import { modes, names } from "../model";
 import { generate, Format } from "./output";
-import { Board } from "../Board";
-import { CoachArt } from "./Coach";
-export function ExportCenter({ close }: { close: () => void }) {
+
+export function ExportCenter({
+  close,
+  initial,
+}: {
+  initial: boolean;
+  close: () => void;
+}) {
   const { p } = useStore(),
     [format, choose] = useState<Format>(
       (localStorage.getItem("railFormat") as Format) || "Combined PDF",
     ),
     [actual, physical] = useState(false),
     [repeat, copies] = useState(false),
-    [labels, label] = useState(true),
+    [cfg, configure] = useState<Settings>(() => ({
+      ...defaults,
+      ...JSON.parse(localStorage.getItem("sheetConfig") || "{}"),
+    })),
     [busy, working] = useState<AbortController>(),
     [pct, progress] = useState(0),
-    [preview, see] = useState(false);
+    [preview, see] = useState(initial);
+  function update(v: Partial<Settings>) {
+    const next = { ...cfg, ...v };
+    configure(next);
+    localStorage.setItem("sheetConfig", JSON.stringify(next));
+  }
+  function move(id: string, d: number) {
+    const ids = all.map((i) => i.id);
+    const index = ids.indexOf(id);
+    ids.splice(index + d, 0, ...ids.splice(index, 1));
+    patch({ sequence: ids });
+  }
+  const number = (
+    key: "w" | "h" | "font" | "margin" | "gap",
+    name: string,
+    min: number,
+    max: number,
+  ) => (
+    <label className="line">
+      {name}
+      <input
+        type="number"
+        key={key}
+        min={min}
+        max={max}
+        defaultValue={cfg[key]}
+        onChange={(e) => {
+          if (e.target.validity.valid && e.target.value)
+            update({ [key]: +e.target.value });
+        }}
+        onBlur={(e) => (e.target.value = String(cfg[key]))}
+      />
+    </label>
+  );
   const all = catalog(p),
     selected = all.filter((i) => choice(p, i.id, i.base).on),
     groups = [...new Set(all.map((i) => i.m))],
     sum = selected.reduce((n, i) => n + choice(p, i.id, i.base).qty, 0);
+  const docs = pages(selected, cfg);
   const presets = ["All", "Destination", "Panel", "Coach", "Clear"];
   function preset(n: number) {
     const selection = { ...p.selection };
@@ -52,11 +96,10 @@ export function ExportCenter({ close }: { close: () => void }) {
       localStorage.setItem("railFormat", format);
       await generate(
         p,
-        selected,
+        actual ? selected : docs,
         format,
-        actual,
-        repeat,
-        labels,
+        actual && repeat,
+        actual && cfg.labels,
         progress,
         controller.signal,
       );
@@ -68,9 +111,9 @@ export function ExportCenter({ close }: { close: () => void }) {
   }
   return (
     <div className="shade">
-      <div className="exportBox">
+      <div className={"exportBox " + (preview ? "viewing" : "")}>
         <div className="line">
-          <h2>Export centre</h2>
+          <h2>{preview ? "Print preview" : "Export centre"}</h2>
           <span className="grow" />
           <button disabled={!!busy} onClick={() => see(!preview)}>
             {preview ? <SlidersHorizontal /> : <Eye />}
@@ -82,29 +125,18 @@ export function ExportCenter({ close }: { close: () => void }) {
         </div>
         <div className="exportBody">
           {preview ? (
-            <div className="proof">
-              {selected.map((i) =>
-                i.m === 7 ? (
-                  <article key={i.id}>
-                    <b>{i.label}</b>
-                    <svg
-                      style={{ display: "block", maxWidth: 230 }}
-                      viewBox={"0 0 " + i.w + " " + i.h}
-                    >
-                      <CoachArt item={i} p={p} />
-                    </svg>
-                  </article>
-                ) : (
-                  <Board
-                    key={i.id}
-                    view={i.m}
-                    side={i.s}
-                    zoom={100}
-                    onlyBg={false}
-                  />
-                ),
-              )}
-            </div>
+            actual ? (
+              <Proof
+                p={p}
+                docs={selected.map((item) => ({
+                  ...item,
+                  settings: cfg,
+                  cells: [{ item, x: 0, y: 0, w: item.w, h: item.h, font: 0 }],
+                }))}
+              />
+            ) : (
+              <Proof p={p} docs={docs} />
+            )
           ) : (
             <fieldset disabled={!!busy}>
               <div className="line">
@@ -129,10 +161,43 @@ export function ExportCenter({ close }: { close: () => void }) {
                       <ArrowDown />
                     </button>
                   </div>
+                  <Check
+                    label="Same quantity"
+                    value={p.linkedQty.includes(m)}
+                    on={(v) => {
+                      patch({
+                        linkedQty: v
+                          ? [...p.linkedQty, m]
+                          : p.linkedQty.filter((x) => x !== m),
+                      });
+                      if (v) {
+                        const i = all.find((i) => i.m === m)!;
+                        pick(
+                          i.id,
+                          { qty: choice(p, i.id, i.base).qty },
+                          i.base,
+                        );
+                      }
+                    }}
+                  />
                   {all
                     .filter((i) => i.m === m)
-                    .map((i) => (
+                    .map((i, j, arr) => (
                       <div className="line" key={i.id}>
+                        <button
+                          aria-label="Move up"
+                          disabled={!j}
+                          onClick={() => move(i.id, -1)}
+                        >
+                          <ArrowUp />
+                        </button>
+                        <button
+                          aria-label="Move down"
+                          disabled={j === arr.length - 1}
+                          onClick={() => move(i.id, 1)}
+                        >
+                          <ArrowDown />
+                        </button>
                         <span className="grow">{i.label}</span>
                         <Pick id={i.id} base={i.base} />
                       </div>
@@ -151,35 +216,97 @@ export function ExportCenter({ close }: { close: () => void }) {
                 <option key={t}>{t}</option>
               ))}
             </select>
-            {format.includes("PDF") && (
-              <div className="tabs">
-                <button
-                  className={!actual ? "active" : ""}
-                  onClick={() => physical(false)}
-                >
-                  A4 proof
-                </button>
-                <button
-                  className={actual ? "active" : ""}
-                  onClick={() => physical(true)}
-                >
-                  Actual size
-                </button>
-              </div>
+            <div className="tabs">
+              <button
+                className={!actual ? "active" : ""}
+                onClick={() => physical(false)}
+              >
+                Grouped pages
+              </button>
+              <button
+                className={actual ? "active" : ""}
+                onClick={() => physical(true)}
+              >
+                Actual size
+              </button>
+            </div>
+            {actual ? (
+              <>
+                <Check label="Repeat copies" value={repeat} on={copies} />
+                <p>
+                  One artwork per file or PDF page. Quantities stay off the
+                  artwork.
+                </p>
+              </>
+            ) : (
+              <>
+                <label>
+                  Paper
+                  <select
+                    value={cfg.paper}
+                    onChange={(e) => update({ paper: e.target.value })}
+                  >
+                    {["A4", "A3", "Custom"].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+                {cfg.paper === "Custom" && (
+                  <>
+                    {number("w", "Width (mm)", 60, 1200)}
+                    {number("h", "Height (mm)", 60, 1200)}
+                  </>
+                )}
+                <Check
+                  label="Landscape"
+                  value={cfg.landscape}
+                  on={(landscape) => update({ landscape })}
+                />
+                {number("margin", "Margin (mm)", 0, 50)}
+                {number("gap", "Gap (mm)", 0, 40)}
+                <Check
+                  label="Show quantity"
+                  value={cfg.labels}
+                  on={(labels) => update({ labels })}
+                />
+                {cfg.labels && (
+                  <>
+                    <label>
+                      Quantity format · {"{n}"} = count
+                      <input
+                        type="text"
+                        maxLength={40}
+                        value={cfg.caption}
+                        onChange={(e) => update({ caption: e.target.value })}
+                      />
+                    </label>
+                    {number("font", "Label size (mm)", 1, 12)}
+                    <label className="line">
+                      Label colour
+                      <input
+                        type="color"
+                        value={cfg.color}
+                        onChange={(e) => update({ color: e.target.value })}
+                      />
+                    </label>
+                  </>
+                )}
+                <small>
+                  {docs.length} pages · Artwork scales to fit each group.
+                </small>
+              </>
             )}
-            <Check label="Show quantity" value={labels} on={label} />
-            <Check label="Repeat copies" value={repeat} on={copies} />
-            <p>
-              {format === "Combined PDF"
-                ? "One page per artwork or copy."
-                : "Multiple files download as ZIP."}{" "}
-              Quantity appears on A4 proofs and individual filenames. Actual
-              artwork stays clean.
-            </p>
-            <p>
-              Check all numbers and typography before printing. Physical sizes
-              use millimetres.
-            </p>
+            {preview && (
+              <details open>
+                <summary>Quantities</summary>
+                {selected.map((i) => (
+                  <div className="line" key={i.id}>
+                    <span className="grow">{i.label}</span>
+                    <Pick id={i.id} base={i.base} />
+                  </div>
+                ))}
+              </details>
+            )}
           </fieldset>
         </div>
         <div className="line">

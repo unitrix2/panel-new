@@ -41,6 +41,7 @@ import { Board } from "./Board";
 import { Inspector, Locks } from "./Inspector";
 import { TrainForm } from "./features/TrainForm";
 import { Library } from "./Library";
+import { Language } from "./features/Language";
 import { ExportCenter } from "./features/ExportCenter";
 import { CoachGrid } from "./features/Coach";
 import { catalog, choice } from "./features/catalog";
@@ -193,17 +194,15 @@ export default function Workspace() {
   }
   async function dbSave() {
     const { db } = await import("./store");
-    await db
-      .table("library")
-      .put({
-        name:
-          (p.routes[p.link ? 1 : 0][0] || "Train") +
-          " · " +
-          new Date().toLocaleString(),
-        p,
-        mode: m,
-        design: false,
-      });
+    await db.table("library").put({
+      name:
+        (p.routes[p.link ? 1 : 0][0] || "Train") +
+        " · " +
+        new Date().toLocaleString(),
+      p,
+      mode: m,
+      design: false,
+    });
   }
   const issues = new Set<string>();
   for (const s of boards)
@@ -287,6 +286,14 @@ export default function Workspace() {
           <FolderOpen />
           <span>Projects</span>
         </button>
+        <button
+          title="Print preview"
+          aria-label="Print preview"
+          onClick={() => modal("preview")}
+        >
+          <Eye />
+          <span>Preview</span>
+        </button>
         <button className="primary" onClick={() => modal("export")}>
           <Download />
           Export <b>{on.length}</b>
@@ -369,7 +376,17 @@ export default function Workspace() {
             ))}
           </div>
           <div className="railContents" key={m + "-" + tab}>
-            {tab === 0 && <TrainForm />}
+            {tab === 0 && (
+              <>
+                <Language
+                  reset={() => {
+                    close();
+                    view(-1);
+                  }}
+                />
+                <TrainForm />
+              </>
+            )}
             {tab === 1 && (
               <>
                 <h3>
@@ -517,7 +534,7 @@ export default function Workspace() {
                     view(+e.target.value);
                   }}
                 >
-                  <option value="-1">Show both</option>
+                  <option value="-1">Show all</option>
                   {boards.map((s) => (
                     <option value={s} key={s}>
                       {title(m, s)}
@@ -621,7 +638,9 @@ export default function Workspace() {
         />
       )}
       {popup === "projects" && <Library close={() => open("")} />}
-      {popup === "export" && <ExportCenter close={() => open("")} />}
+      {["export", "preview"].includes(popup) && (
+        <ExportCenter initial={popup === "preview"} close={() => open("")} />
+      )}
       {message && <div className="toast">{message}</div>}
     </div>
   );

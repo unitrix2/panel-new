@@ -200,6 +200,11 @@ export const schema = z.object({
       }),
     )
     .default({}),
+  variants: z
+    .record(z.string(), z.array(z.number().int().min(0).max(5)))
+    .default({}),
+  linkedQty: z.array(z.number()).default([]),
+  sequence: z.array(z.string()).default([]),
   order: z.array(z.number()).default([]),
   routes: z
     .array(z.array(z.string()).min(8))
@@ -225,6 +230,9 @@ export const sample = (): Project => ({
   general: ["अनारक्षित", "UNRESERVED"],
   plain: "inline",
   selection: {},
+  variants: {},
+  linkedQty: [],
+  sequence: [],
   order: [],
   routes: structuredClone(samples),
   head: ["कानपुर सेन्ट्रल - उधना जं0", "KANPUR CENTRAL - UDHANA Jn."],
@@ -263,7 +271,7 @@ export const bgIndex = (p: Project, m: number, s: number) =>
     ? 10 + s
     : m === 6
       ? 15
-      : m * 2 + (p.bgSync && (m < 2 || m === 4) ? 0 : s);
+      : m * 2 + (p.bgSync && (m < 2 || m === 4) ? 0 : m === 3 ? 0 : s % 2);
 export const height = (mode: number) => ([1, 3].includes(mode) ? 457 : 153);
 export const clamp = (v: number, a: number, b: number) =>
   Math.min(b, Math.max(a, v));
@@ -284,7 +292,7 @@ export function routeChange(p: Project, j: number, i: number, v: string) {
 }
 export const modes = (link: boolean) =>
   link ? [4, 3, 2, 6, 7] : [0, 1, 5, 6, 7];
-export const sides = (p: Project, m: number) =>
+const defaultSides = (p: Project, m: number) =>
   m === 5
     ? p.plain === "separate"
       ? [0, 1]
@@ -292,13 +300,18 @@ export const sides = (p: Project, m: number) =>
     : [3, 6, 7].includes(m)
       ? [0]
       : [0, 1];
-export const title = (m: number, s: number) =>
-  m === 3
-    ? "Combined"
-    : m === 6
-      ? "Unreserved"
-      : [2, 5].includes(m)
-        ? ["Hindi", "English", "Bilingual", "Two lines"][s]
-        : s
-          ? "DN"
-          : "UP";
+// Bilingual, Hindi and English each own a pair of direction slots.
+export const sides = (p: Project, m: number) =>
+  m !== 5 && p.variants[m]?.length ? p.variants[m] : defaultSides(p, m);
+export const title = (m: number, s: number): string =>
+  s >= 2 && m !== 5
+    ? title(m, s % 2) + " · " + (s < 4 ? "Hindi" : "English")
+    : m === 3
+      ? "Combined"
+      : m === 6
+        ? "Unreserved"
+        : [2, 5].includes(m)
+          ? ["Hindi", "English", "Bilingual", "Two lines"][s]
+          : s
+            ? "DN"
+            : "UP";
