@@ -1,7 +1,7 @@
 import { notice } from "./Dialogs";
 import React, { useState } from "react";
 import { useStore, patch, photoFrom, db } from "./store";
-import { bgIndex, Background, Photo, blankBg } from "./model";
+import { modes, names, bgIndex, Background, Photo, blankBg } from "./model";
 import { Check, Range } from "./controls";
 export function Photos({
   side,
@@ -20,10 +20,20 @@ export function Photos({
   const list = bg.images,
     i = Math.min(selected, list.length - 1),
     image = list[i];
-  function update(delta: Partial<Background>) {
-    const all = [...p.bg];
-    all[index] = { ...bg, ...delta };
+  const [targets, choose] = useState<number[]>([]);
+  const [copied, confirmCopy] = useState("");
+  function write(keys: number[], value: Background) {
+    const latest = useStore.getState().p;
+    if (latest.bg !== p.bg) {
+      notice("Photos changed. Please try again.");
+      return;
+    }
+    const all = [...latest.bg];
+    for (const m of keys) all[bgIndex(p, m, 0)] = value;
     patch({ bg: all });
+  }
+  function update(delta: Partial<Background>) {
+    write([mode], { ...bg, ...delta });
   }
   function edit(delta: Partial<Photo>) {
     update({
@@ -63,6 +73,9 @@ export function Photos({
   }
   return (
     <>
+      <strong>
+        {names[mode]} · {[0, 1, 4].includes(mode) ? "UP + DN" : "All variants"}
+      </strong>
       <label className="upload">
         ＋ Add photos
         <input
@@ -74,6 +87,52 @@ export function Photos({
         />
       </label>
       <small>Choose one or several photos. Stored on this device.</small>
+      {list.length > 0 && (
+        <details className="photoCopy">
+          <summary>
+            Copy to boards {targets.length ? "(" + targets.length + ")" : ""}
+          </summary>
+          <small>
+            Replaces photos and adjustments on selected boards. Copies stay
+            independent.
+          </small>
+          <div
+            style={{
+              display: "grid",
+              gap: 10,
+              maxHeight: 170,
+              overflowY: "auto",
+              padding: "10px 0",
+            }}
+          >
+            {modes(p.link)
+              .filter((k) => k !== mode)
+              .map((k) => (
+                <Check
+                  key={k}
+                  label={names[k]}
+                  value={targets.includes(k)}
+                  on={(v) =>
+                    choose(v ? [...targets, k] : targets.filter((x) => x !== k))
+                  }
+                />
+              ))}
+          </div>
+          <button
+            disabled={!targets.length}
+            onClick={() => {
+              write(targets, bg);
+              choose([]);
+              confirmCopy(
+                "Copied to " + targets.map((k) => names[k]).join(", "),
+              );
+            }}
+          >
+            Copy background
+          </button>
+          {!targets.length && <small role="status">{copied}</small>}
+        </details>
+      )}
       <Range
         name="Visibility"
         unit="%"
@@ -100,20 +159,8 @@ export function Photos({
           value={bg.visible}
           on={(visible) => update({ visible })}
         />
-        <Check label="Photo only" value={only} on={toggle} />
+        {mode !== 7 && <Check label="Photo only" value={only} on={toggle} />}
       </div>
-      {(mode < 2 || mode === 4) && (
-        <Check
-          label="Same background on UP and DN"
-          value={p.bgSync}
-          on={(v) => {
-            const all = [...p.bg];
-            if (!v) all[mode * 2 + 1] = bg;
-            else all[mode * 2] = bg;
-            patch({ bgSync: v, bg: all });
-          }}
-        />
-      )}
       <div className="thumbs">
         {list.map((a, n) => (
           <button
@@ -211,7 +258,9 @@ export function Photos({
       <button onClick={saved}>Open local photo library</button>
       {library.map((im) => (
         <div key={im.name} className="line">
-          <button onClick={() => update({ images: [...list, im] })}>
+          <button
+            onClick={() => update({ images: [...list, im], visible: true })}
+          >
             ＋ {im.name}
           </button>
           <button

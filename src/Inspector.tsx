@@ -72,7 +72,7 @@ export function Inspector({
   const { ref, capture } = useInspectorMotion(mini);
   if (!sel) return null;
   const s = sel.side,
-    parts = layout(p, m, s),
+    parts = m === 7 ? [sel.part] : layout(p, m, s),
     a = parts.find((n) => n.id === sel.part.id)!;
   if (!a) return null;
   const id = key(m, s, a.id),
@@ -102,11 +102,14 @@ export function Inspector({
     divider = a.kind === "divider";
   const curve = a.kind === "curve";
   const [decoration, designName] = preset(b.decoration);
-  const tabs = curve
-    ? ["Design", "Style", "Position", "Locks"]
-    : paper
-      ? ["Photos", "Style"]
-      : ["Style", "Position", "Locks"];
+  const tabs =
+    m === 7
+      ? ["Photos"]
+      : curve
+        ? ["Design", "Style", "Position", "Locks"]
+        : paper
+          ? ["Photos", "Style"]
+          : ["Style", "Position", "Locks"];
   const current = tabs.includes(tab) ? tab : tabs[0];
   function begin(e: React.PointerEvent<HTMLElement>) {
     if (innerWidth < 800 || (e.target as HTMLElement).closest("button")) return;

@@ -107,11 +107,13 @@ export function pages(items: Item[], cfg: Settings): Sheet[] {
 export async function photosFor(p: Project, items: Item[]) {
   const map: Record<string, string> = {};
   for (const i of items) {
-    if (i.m === 7) continue;
     const k = bgIndex(p, i.m, i.s),
       bg = p.bg[k];
     if (bg?.visible && bg.images.length && !map[k])
-      map[k] = await blend(bg, logicalHeight(i.m));
+      map[k] = await blend(
+        bg,
+        i.m === 7 ? (1220 * i.h) / i.w : logicalHeight(i.m),
+      );
   }
   return map;
 }
@@ -140,7 +142,7 @@ export function SheetArt({
               viewBox={artView(i.m, i.w, i.h)}
             >
               {i.m === 7 ? (
-                <CoachArt p={p} item={i} />
+                <CoachArt p={p} item={i} photo={photos[bgIndex(p, 7, 0)]} />
               ) : (
                 <Artwork
                   p={p}

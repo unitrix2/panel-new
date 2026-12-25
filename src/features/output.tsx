@@ -70,10 +70,10 @@ export async function generate(
             )
           : {};
       const opt = choice(p, i.id, i.base),
-        bg = p.bg[bgIndex(p, i.m, i.s)];
+        bg = page ? undefined : p.bg[bgIndex(p, i.m, i.s)];
       const photo =
-        i.m !== 7 && bg?.visible && bg.images.length
-          ? await blend(bg, logicalHeight(i.m))
+        bg?.visible && bg.images.length
+          ? await blend(bg, i.m === 7 ? (1220 * i.h) / i.w : logicalHeight(i.m))
           : "";
       const base = name(
         i.label + (multiple && labels ? " Qty " + opt.qty : ""),
@@ -89,7 +89,7 @@ export async function generate(
             {page ? (
               <SheetArt p={p} page={page} photos={photos} />
             ) : i.m === 7 ? (
-              <CoachArt item={i} p={p} />
+              <CoachArt item={i} p={p} photo={photo} />
             ) : (
               <Artwork p={p} m={i.m} side={i.s} photo={photo} />
             )}

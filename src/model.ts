@@ -229,6 +229,7 @@ export const schema = z.object({
   wide: z.number(),
   border: z.number(),
   bgSync: z.boolean(),
+  sharedPhotos: z.boolean().optional(),
   qty: z.array(z.number()).length(7),
 });
 export type Project = z.infer<typeof schema>;
@@ -249,12 +250,13 @@ export const sample = (): Project => ({
   auto: true,
   styles: {},
   locks: { ...initialLocks },
-  bg: Array.from({ length: 16 }, blankBg),
+  bg: Array.from({ length: 17 }, blankBg),
   ink: "#1b155f",
   size: 100,
   wide: 100,
   border: 2,
   bgSync: true,
+  sharedPhotos: true,
   qty: Array(7).fill(1),
 });
 export type Part = {
@@ -276,12 +278,9 @@ export type Part = {
 };
 export const key = (mode: number, side: number, id: string) =>
   [mode, side, id].join(":");
-export const bgIndex = (p: Project, m: number, s: number) =>
-  m === 5
-    ? 10 + s
-    : m === 6
-      ? 15
-      : m * 2 + (p.bgSync && (m < 2 || m === 4) ? 0 : m === 3 ? 0 : s % 2);
+// Preserve existing project slots while sharing across directions and languages.
+export const bgIndex = (_p: Project, m: number, _s: number) =>
+  [0, 2, 4, 6, 8, 10, 15, 16][m];
 export { logicalHeight as height } from "./engine/dimensions";
 export const clamp = (v: number, a: number, b: number) =>
   Math.min(b, Math.max(a, v));
@@ -293,7 +292,19 @@ export function checked(v: unknown) {
   }
   p.sizingVersion = 1;
   p.locks = { ...initialLocks, ...p.locks };
-  while (p.bg.length < 16) p.bg.push(blankBg());
+  while (p.bg.length < 17) p.bg.push(blankBg());
+  if (!p.sharedPhotos) {
+    for (const m of [0, 1, 2, 4, 5]) {
+      const n = bgIndex(p, m, 0);
+      const active = m === 5 ? sides(p, m) : m !== 2 && p.bgSync ? [0] : [0, 1];
+      const source = active
+        .map((s) => n + s)
+        .find((i) => p.bg[i]?.images.length);
+      if (source !== undefined && source !== n)
+        [p.bg[n], p.bg[source]] = [p.bg[source], p.bg[n]];
+    }
+    p.sharedPhotos = true;
+  }
   return p;
 }
 

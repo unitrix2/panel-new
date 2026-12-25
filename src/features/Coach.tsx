@@ -1,12 +1,39 @@
 import { Select, Colour } from "../Dialogs";
 import React, { useState } from "react";
 import { Plus, Trash2, Box, PanelsTopLeft } from "lucide-react";
-import { Coach, Project } from "../model";
+import { blend } from "../engine/blend";
+import { bgIndex, Coach, Project } from "../model";
 import { useStore, patch } from "../store";
 import { Item, catalog, pick, Pick, choice } from "./catalog";
 import { Range, Check } from "../controls";
 const ctx = document.createElement("canvas").getContext("2d")!;
-export function CoachArt({ p, item }: { p: Project; item: Item }) {
+export function coachPhotos(item: Item) {
+  useStore.setState({
+    sel: {
+      side: 0,
+      part: {
+        kind: "background",
+        id: item.id,
+        role: "background",
+        row: 0,
+        label: "Coach photos",
+        x: 0,
+        y: 0,
+        w: item.w,
+        h: item.h,
+      },
+    },
+  });
+}
+export function CoachArt({
+  p,
+  item,
+  photo,
+}: {
+  p: Project;
+  item: Item;
+  photo?: string;
+}) {
   const a = p.coach,
     W = a.width,
     H = a.height,
@@ -41,6 +68,14 @@ export function CoachArt({ p, item }: { p: Project; item: Item }) {
   return (
     <>
       <rect width={W} height={H} fill={a.background} />
+      {photo && (
+        <image
+          href={photo}
+          width={W}
+          height={H}
+          opacity={p.bg[bgIndex(p, 7, 0)].opacity / 100}
+        />
+      )}
       {Array.from({ length: faces }, (_, i) => (
         <g key={i} transform={"translate(" + i * w + " 0)"}>
           {item.simple || !item.number ? (
@@ -304,6 +339,26 @@ export function CoachForm() {
 export function CoachGrid({ selected }: { selected: boolean }) {
   const { p } = useStore(),
     [folded, fold] = useState(false);
+  const bg = p.bg[bgIndex(p, 7, 0)],
+    [photo, setPhoto] = useState("");
+  React.useEffect(() => {
+    let live = true;
+    setPhoto("");
+    if (!bg.visible || !bg.images.length) return;
+    const t = setTimeout(
+      () =>
+        blend(bg, (1220 * p.coach.height) / p.coach.width)
+          .then((url) => {
+            if (live) setPhoto(url);
+          })
+          .catch(() => {}),
+      80,
+    );
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [bg, p.coach.height, p.coach.width]);
   const items = catalog(p).filter(
     (i) => i.m === 7 && (!selected || choice(p, i.id, i.base).on),
   );
@@ -319,6 +374,11 @@ export function CoachGrid({ selected }: { selected: boolean }) {
           Folded preview
         </button>
       </div>
+      {items.length > 0 && (
+        <button onClick={() => coachPhotos(items[0])}>
+          Coach photos{bg.images.length ? " · " + bg.images.length : ""}
+        </button>
+      )}
       <div className="plates">
         {items.map((item) => (
           <article key={item.id}>
@@ -344,7 +404,7 @@ export function CoachGrid({ selected }: { selected: boolean }) {
                       : "0 0 " + item.w + " " + item.h
                   }
                 >
-                  <CoachArt p={p} item={item} />
+                  <CoachArt p={p} item={item} photo={photo} />
                 </svg>
               ))}
             </div>

@@ -49,7 +49,7 @@ import { TrainForm } from "./features/TrainForm";
 import { Library } from "./Library";
 import { Language } from "./features/Language";
 import { ExportCenter } from "./features/ExportCenter";
-import { CoachGrid } from "./features/Coach";
+import { coachPhotos, CoachGrid } from "./features/Coach";
 import { catalog, choice } from "./features/catalog";
 import { Range, Check } from "./controls";
 
@@ -407,7 +407,8 @@ export default function Workspace() {
           <button
             onClick={() => {
               if (m === 7) {
-                show(0);
+                const first = items.find((i) => i.m === 7);
+                if (first) coachPhotos(first);
                 return;
               }
               set({
