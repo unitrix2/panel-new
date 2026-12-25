@@ -20,7 +20,8 @@ function canvas(w: number, h: number) {
 }
 // Neighbouring slices overlap. The incoming photo fades from transparent
 // to opaque over an already covered interval, avoiding a white seam.
-export async function blend(bg: Background, height: number) {
+export async function blend(bg: Background, height: number, reverse = false) {
+  if (reverse) bg = { ...bg, images: [...bg.images].reverse() };
   const W = 2440,
     H = height * 2,
     out = canvas(W, H);

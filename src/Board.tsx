@@ -9,7 +9,16 @@ import { ImagePlus, Download } from "lucide-react";
 import { title as sideTitle, names } from "./model";
 import { Pick } from "./features/catalog";
 import React, { useEffect, useRef, useState } from "react";
-import { bgIndex, clamp, height, key, Part, Project, Style } from "./model";
+import {
+  reversePhotos,
+  bgIndex,
+  clamp,
+  height,
+  key,
+  Part,
+  Project,
+  Style,
+} from "./model";
 import { layout, typography } from "./engine/layout";
 import { blend } from "./engine/blend";
 import { exportBoard } from "./engine/export";
@@ -136,7 +145,8 @@ export function Board({
     parts = layout(p, m, side),
     H = height(m),
     idx = bgIndex(p, m, side),
-    bg = p.bg[idx];
+    bg = p.bg[idx],
+    reverse = reversePhotos(bg, m, side);
   const ref = useRef<SVGSVGElement>(null),
     [photo, photoSet] = useState(""),
     [busy, wait] = useState(false),
@@ -158,7 +168,7 @@ export function Board({
     wait(true);
     const timer = setTimeout(
       () =>
-        blend(bg, H)
+        blend(bg, H, reverse)
           .then((url) => {
             if (keep) photoSet(url);
           })
@@ -177,7 +187,7 @@ export function Board({
       keep = false;
       clearTimeout(timer);
     };
-  }, [bg, H]);
+  }, [bg, H, reverse]);
   const title = sideTitle(m, side);
   const style = (a: Part) => p.styles[key(m, side, a.id)] || {};
   const pos = (e: React.PointerEvent) =>

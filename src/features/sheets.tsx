@@ -1,7 +1,7 @@
 import { notice, Select } from "../Dialogs";
 import { artView, logicalHeight } from "../engine/dimensions";
 import React, { useEffect, useState } from "react";
-import { Project, bgIndex } from "../model";
+import { Project, reversePhotos, photoRenderKey, bgIndex } from "../model";
 import { Item, choice } from "./catalog";
 import { Artwork } from "../Board";
 import { CoachArt } from "./Coach";
@@ -107,12 +107,13 @@ export function pages(items: Item[], cfg: Settings): Sheet[] {
 export async function photosFor(p: Project, items: Item[]) {
   const map: Record<string, string> = {};
   for (const i of items) {
-    const k = bgIndex(p, i.m, i.s),
-      bg = p.bg[k];
+    const k = photoRenderKey(p, i.m, i.s),
+      bg = p.bg[bgIndex(p, i.m, i.s)];
     if (bg?.visible && bg.images.length && !map[k])
       map[k] = await blend(
         bg,
         i.m === 7 ? (1220 * i.h) / i.w : logicalHeight(i.m),
+        reversePhotos(bg, i.m, i.s),
       );
   }
   return map;
@@ -148,7 +149,7 @@ export function SheetArt({
                   p={p}
                   m={i.m}
                   side={i.s}
-                  photo={photos[bgIndex(p, i.m, i.s)] || ""}
+                  photo={photos[photoRenderKey(p, i.m, i.s)] || ""}
                 />
               )}
             </svg>

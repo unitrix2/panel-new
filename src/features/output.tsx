@@ -11,7 +11,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { zipSync } from "fflate";
-import { bgIndex, Project } from "../model";
+import { reversePhotos, bgIndex, Project } from "../model";
 import { Artwork } from "../Board";
 import { CoachArt } from "./Coach";
 import { Item, choice } from "./catalog";
@@ -73,7 +73,11 @@ export async function generate(
         bg = page ? undefined : p.bg[bgIndex(p, i.m, i.s)];
       const photo =
         bg?.visible && bg.images.length
-          ? await blend(bg, i.m === 7 ? (1220 * i.h) / i.w : logicalHeight(i.m))
+          ? await blend(
+              bg,
+              i.m === 7 ? (1220 * i.h) / i.w : logicalHeight(i.m),
+              reversePhotos(bg, i.m, i.s),
+            )
           : "";
       const base = name(
         i.label + (multiple && labels ? " Qty " + opt.qty : ""),

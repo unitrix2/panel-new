@@ -60,6 +60,7 @@ const photo = z.object({
 export type Photo = z.infer<typeof photo>;
 export const background = z.object({
   images: z.array(photo),
+  sameOrder: z.boolean().optional(),
   opacity: z.number(),
   blend: z.number(),
   visible: z.boolean(),
@@ -281,6 +282,13 @@ export const key = (mode: number, side: number, id: string) =>
 // Preserve existing project slots while sharing across directions and languages.
 export const bgIndex = (_p: Project, m: number, _s: number) =>
   [0, 2, 4, 6, 8, 10, 15, 16][m];
+export const directionalPhotos = (m: number) => [0, 1, 4].includes(m);
+export const reversePhotos = (bg: Background, m: number, s: number) =>
+  directionalPhotos(m) && s % 2 === 1 && !bg.sameOrder && bg.images.length > 1;
+export const photoRenderKey = (p: Project, m: number, s: number) => {
+  const index = bgIndex(p, m, s);
+  return String(index) + (reversePhotos(p.bg[index], m, s) ? "-dn" : "");
+};
 export { logicalHeight as height } from "./engine/dimensions";
 export const clamp = (v: number, a: number, b: number) =>
   Math.min(b, Math.max(a, v));

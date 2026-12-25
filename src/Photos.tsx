@@ -1,7 +1,15 @@
 import { notice } from "./Dialogs";
 import React, { useState } from "react";
 import { useStore, patch, photoFrom, db } from "./store";
-import { modes, names, bgIndex, Background, Photo, blankBg } from "./model";
+import {
+  directionalPhotos,
+  modes,
+  names,
+  bgIndex,
+  Background,
+  Photo,
+  blankBg,
+} from "./model";
 import { Check, Range } from "./controls";
 export function Photos({
   side,
@@ -15,6 +23,10 @@ export function Photos({
   const { p, mode } = useStore(),
     index = bgIndex(p, mode, side),
     bg = p.bg[index];
+  const routes = mode === 4 ? p.routes.slice(1) : [p.routes[0]];
+  const stations = directionalPhotos(mode)
+    ? [routes[0][3] || routes[0][2], ...routes.map((r) => r[5] || r[4])]
+    : [];
   const [selected, select] = useState(0),
     [library, show] = useState<Photo[]>([]);
   const list = bg.images,
@@ -74,8 +86,21 @@ export function Photos({
   return (
     <>
       <strong>
-        {names[mode]} · {[0, 1, 4].includes(mode) ? "UP + DN" : "All variants"}
+        {names[mode]} · {directionalPhotos(mode) ? "UP + DN" : "All variants"}
       </strong>
+      {!!stations.length && (
+        <>
+          <small>Arrange photos in UP order · {stations.join(" → ")}</small>
+          <Check
+            label="Same photo order on UP and DN"
+            value={!!bg.sameOrder}
+            on={(sameOrder) => update({ sameOrder })}
+          />
+          {!bg.sameOrder && (
+            <small>DN reverses the photo order automatically.</small>
+          )}
+        </>
+      )}
       <label className="upload">
         ＋ Add photos
         <input
@@ -175,6 +200,9 @@ export function Photos({
       </div>
       {image && (
         <>
+          {list.length === stations.length && (
+            <strong>UP · {stations[i]}</strong>
+          )}
           <div className="line">
             <button disabled={!i} onClick={() => shift(-1)}>
               ←
