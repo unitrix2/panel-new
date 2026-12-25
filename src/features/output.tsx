@@ -19,7 +19,7 @@ import { blend } from "../engine/blend";
 import { download } from "../engine/export";
 export type Format = "Combined PDF" | "Separate PDFs" | "PNG" | "SVG";
 export async function generate(
-  p: Project,
+  primary: Project,
   items: Item[],
   format: Format,
 
@@ -29,7 +29,7 @@ export async function generate(
   progress: Report,
   signal: AbortSignal,
 ) {
-  const name = filenames(p, custom);
+  const name = filenames(primary, custom);
   progress(0.03, "Loading fonts and export tools…");
   await document.fonts.ready;
   const pdfMode = format.includes("PDF"),
@@ -39,7 +39,7 @@ export async function generate(
   const host = document.createElement("div"),
     root = createRoot(host);
   const total = items.reduce(
-    (a, i) => a + (repeat ? choice(p, i.id, i.base).qty : 1),
+    (a, i) => a + (repeat ? choice(i.owner ?? primary, i.id, i.base).qty : 1),
     0,
   );
   if (total > 500)
@@ -55,6 +55,7 @@ export async function generate(
   );
   try {
     for (const [index, i] of items.entries()) {
+      const p = i.owner ?? primary;
       signal.throwIfAborted();
       const stage = (part: number) =>
         progress(
@@ -69,7 +70,7 @@ export async function generate(
               page.cells.map((c) => c.item),
             )
           : {};
-      const opt = choice(p, i.id, i.base),
+      const opt = page ? { qty: 1 } : choice(p, i.id, i.base),
         bg = page ? undefined : p.bg[bgIndex(p, i.m, i.s)];
       const photo =
         bg?.visible && bg.images.length
@@ -153,7 +154,7 @@ export async function generate(
               compress: true,
             });
           else pdf.addPage(size, orientation);
-          pdf.addImage(bytes, "PNG", 0, 0, i.w, i.h, base, "FAST");
+          pdf.addImage(bytes, "PNG", 0, 0, i.w, i.h, String(index), "FAST");
         } else
           files[
             (repeat && opt.qty > 1 ? name(i.label, index, copy) : base) +

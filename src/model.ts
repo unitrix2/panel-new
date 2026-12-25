@@ -190,7 +190,9 @@ export const coachDefaults = (): Coach => ({
   letterWidth: 100,
   digitWidth: 100,
 });
-export const schema = z.object({
+const trainSchema = z.object({
+  trainId: z.string().optional(),
+  warranty: z.boolean().optional(),
   version: z.literal(1),
   sizingVersion: z.number().optional(),
   link: z.boolean().default(false),
@@ -206,6 +208,7 @@ export const schema = z.object({
         on: z.boolean(),
         qty: positive,
         custom: z.string().optional(),
+        warrantyQty: z.number().int().nonnegative().optional(),
         customNumber: z.string().optional(),
       }),
     )
@@ -232,6 +235,21 @@ export const schema = z.object({
   bgSync: z.boolean(),
   sharedPhotos: z.boolean().optional(),
   qty: z.array(z.number()).length(7),
+});
+export const schema = trainSchema.extend({
+  batch: z.array(trainSchema).optional(),
+  position: z.number().int().nonnegative().optional(),
+  demand: z
+    .object({
+      firm: z.string(),
+      depot: z.string(),
+      date: z.string(),
+      ref: z.string(),
+      include: z.boolean(),
+      contract: z.string().optional(),
+      contractDate: z.string().optional(),
+    })
+    .optional(),
 });
 export type Project = z.infer<typeof schema>;
 export const sample = (): Project => ({
@@ -294,6 +312,7 @@ export const clamp = (v: number, a: number, b: number) =>
   Math.min(b, Math.max(a, v));
 export function checked(v: unknown) {
   const p = schema.parse(v);
+  if (p.batch) p.batch = p.batch.map((t) => checked(t));
   if (!p.sizingVersion && p.coach.width === 320 && p.coach.height === 250) {
     p.coach.width = 300;
     p.coach.height = 260;

@@ -1,3 +1,5 @@
+import { meta, trains, selected as selectionFor } from "./demand/orders";
+import { demandSheet } from "./demand/letter";
 import { withProgress } from "./ExportProgress";
 import { Select, Colour, notice } from "../Dialogs";
 import { Filename } from "./Filename";
@@ -21,7 +23,9 @@ import { generate, Format } from "./output";
 export function ExportCenter({
   close,
   initial,
+  demand,
 }: {
+  demand: () => void;
   initial: boolean;
   close: () => void;
 }) {
@@ -72,15 +76,57 @@ export function ExportCenter({
   );
   const all = catalog(p),
     selected = all.filter((i) => choice(p, i.id, i.base).on),
-    groups = [...new Set(all.map((i) => i.m))],
-    sum = selected.reduce((n, i) => n + choice(p, i.id, i.base).qty, 0);
-  const [custom, rename] = useState("");
-  const docs = pages(selected, cfg);
-  const entries = actual ? selected : docs;
+    groups = [...new Set(all.map((i) => i.m))];
+  const [custom, rename] = useState(
+    p.batch?.length ? "Train batch " + meta(p).date : "",
+  );
+  const batch = trains(p),
+    multi = batch.length > 1,
+    d = meta(p);
+  const include = format === "Combined PDF" && d.include;
+  const { sheet, error } = include
+    ? demandSheet(p)
+    : { sheet: undefined, error: "" };
+  const cover = sheet ? [sheet] : [];
+  const sets = batch.map((owner, k) => {
+    const items = selectionFor(owner);
+    const prefix = multi ? "T" + (k + 1) + " · " : "";
+    return { owner, items, prefix };
+  });
+  const docs = [
+    ...cover,
+    ...sets.flatMap(({ owner, items, prefix }) =>
+      pages(items, cfg).map((s) => ({
+        ...s,
+        id: prefix + s.id,
+        label: prefix + s.label,
+        owner,
+      })),
+    ),
+  ];
+  const actualItems = sets.flatMap(({ owner, items, prefix }) =>
+    items.map((i) => ({ ...i, label: prefix + i.label, owner })),
+  );
+  const entries = actual ? [...cover, ...actualItems] : docs;
+  const proofs = actual
+    ? [
+        ...cover,
+        ...actualItems.map((item) => ({
+          ...item,
+          id: item.label + item.id,
+          settings: cfg,
+          cells: [{ item, x: 0, y: 0, w: item.w, h: item.h, font: 0 }],
+        })),
+      ]
+    : docs;
+  const pieces = actualItems.reduce(
+    (s, i) => s + choice(i.owner, i.id, i.base).qty,
+    0,
+  );
   const zip =
     format !== "Combined PDF" &&
     (entries.length > 1 ||
-      (actual && repeat && !format.includes("PDF") && sum > 1));
+      (actual && repeat && !format.includes("PDF") && pieces > 1));
   const extension = zip
     ? "zip"
     : format.includes("PDF")
@@ -90,8 +136,13 @@ export function ExportCenter({
     !zip && entries.length === 1 && (actual || format !== "Combined PDF")
       ? entries[0].label
       : "";
-  const coaches = selected.filter((i) => i.m === 7).length,
-    capacity = cfg.coachCols * cfg.coachRows;
+  const coaches = actualItems.filter((i) => i.m === 7).length,
+    capacity = cfg.coachCols * cfg.coachRows,
+    coachPages = sets.reduce(
+      (n, s) =>
+        n + Math.ceil(s.items.filter((i) => i.m === 7).length / capacity),
+      0,
+    );
   const presets = ["All", "Destination", "Panel", "Coach", "Clear"];
   function preset(n: number) {
     const selection = { ...p.selection };
@@ -114,7 +165,7 @@ export function ExportCenter({
       await withProgress(format, (progress, signal) =>
         generate(
           p,
-          actual ? selected : docs,
+          entries,
           format,
           actual && repeat,
           actual && cfg.labels,
@@ -150,20 +201,14 @@ export function ExportCenter({
         </div>
         <div className="exportBody">
           {preview ? (
-            actual ? (
-              <Proof
-                p={p}
-                docs={selected.map((item) => ({
-                  ...item,
-                  settings: cfg,
-                  cells: [{ item, x: 0, y: 0, w: item.w, h: item.h, font: 0 }],
-                }))}
-              />
-            ) : (
-              <Proof p={p} docs={docs} />
-            )
+            <Proof p={p} docs={proofs} />
           ) : (
             <fieldset disabled={!!busy}>
+              {multi && (
+                <b>
+                  Selection · Train {(p.position ?? 0) + 1} of {batch.length}
+                </b>
+              )}
               <div className="line">
                 {presets.map((t, i) => (
                   <button key={t} onClick={() => preset(i)}>
@@ -233,6 +278,23 @@ export function ExportCenter({
           )}
           <fieldset disabled={!!busy}>
             <h3>Output</h3>
+            <button onClick={demand}>
+              Demand letter · {batch.length} train{multi ? "s" : ""}
+            </button>
+            {multi && (
+              <small>
+                Editing train {(p.position ?? 0) + 1}. All selected trains
+                export together.
+              </small>
+            )}
+            {format === "Combined PDF" && (
+              <Check
+                label="Include demand letter"
+                value={d.include}
+                on={(include) => patch({ demand: { ...d, include } })}
+              />
+            )}
+            {error && <small role="alert">{error}</small>}
             <Select
               value={format}
               onChange={(e) => choose(e.target.value as Format)}
@@ -327,9 +389,8 @@ export function ExportCenter({
                         {number("coachCols", "Columns", 1, 30)}
                         {number("coachRows", "Rows", 1, 40)}
                         <small>
-                          {capacity} per page · {coaches} designs ·{" "}
-                          {Math.ceil(coaches / capacity)} coach{" "}
-                          {coaches <= capacity ? "page" : "pages"}
+                          {capacity} per page · {coaches} designs · {coachPages}{" "}
+                          coach {coachPages === 1 ? "page" : "pages"}
                         </small>
                       </>
                     )}
@@ -383,11 +444,11 @@ export function ExportCenter({
         </div>
         <div className="line">
           <b>
-            {selected.length} designs · {sum} pieces
+            {actualItems.length} designs · {pieces} pieces
           </b>
           <span className="grow" />
           <button
-            disabled={busy || !selected.length}
+            disabled={busy || !pieces || !!error}
             className="primary"
             onClick={start}
           >

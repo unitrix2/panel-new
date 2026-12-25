@@ -3,6 +3,7 @@ import React from "react";
 import { names, modes, sides, height, title, Project } from "../model";
 import { patch, state, useStore } from "../store";
 export type Item = {
+  owner?: Project;
   id: string;
   m: number;
   s: number;

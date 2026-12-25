@@ -920,7 +920,7 @@ header .logo svg {
   left: 12px;
   top: 8px;
   bottom: 8px;
-  width: calc((100% - 40px) / 5);
+  width: calc((100% - 44px) / 6);
   background: var(--hint);
   border-radius: 11px;
   transform: translateX(calc(var(--slot) * (100% + 4px)));
@@ -947,7 +947,7 @@ header .logo svg {
     left: 5px;
     top: 5px;
     bottom: 5px;
-    width: calc((100% - 18px) / 5);
+    width: calc((100% - 20px) / 6);
     transform: translateX(calc(var(--slot) * (100% + 2px)));
   }
   .workspace nav button {

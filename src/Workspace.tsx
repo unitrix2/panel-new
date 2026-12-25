@@ -53,6 +53,8 @@ import { coachPhotos, CoachGrid } from "./features/Coach";
 import { catalog, choice } from "./features/catalog";
 import { Range, Check } from "./controls";
 
+import { FileText, Megaphone } from "lucide-react";
+import { Demand } from "./features/demand/Demand";
 const icons = [Route, PanelTop, Tags, Ticket, TramFront],
   labels = ["Destination", "Panel", "Name plate", "Unreserved", "Coach"];
 const nav = ["Train", "Design", "Layers"];
@@ -65,6 +67,7 @@ export default function Workspace() {
   useDisclosureMotion();
   const { p, mode, sel, undo, redo, status, ready } = useStore();
   const [tab, show] = useState(0),
+    [awareness, aw] = useState(false),
     [popup, open] = useState(""),
     [only, toggle] = useState(false),
     [zoom, scale] = useState(100),
@@ -132,6 +135,7 @@ export default function Workspace() {
     };
   }, []);
   function switchTo(n: number) {
+    aw(false);
     close();
     view(-1);
     scale(100);
@@ -248,7 +252,14 @@ export default function Workspace() {
       patch({ routes, auto: true, head: ["", ""] });
       switchTo(modes(p.link)[0]);
     } else {
-      state().update({ ...sample(), link: p.link });
+      state().update({
+        ...sample(),
+        link: p.link,
+        batch: p.batch,
+        position: p.position,
+        demand: p.demand,
+        trainId: p.trainId,
+      });
       switchTo(modes(p.link)[0]);
     }
   }
@@ -426,6 +437,10 @@ export default function Workspace() {
             <Copy />
             Clone
           </button>
+          <button aria-label="Demand" onClick={() => modal("demand")}>
+            <FileText />
+            Demand
+          </button>
           <button aria-label="Calculator" onClick={() => modal("calculator")}>
             <CalcIcon />
             Calc
@@ -599,143 +614,166 @@ export default function Workspace() {
           </div>
         </section>
         <section className="workspace">
-          <nav style={{ "--slot": index } as React.CSSProperties}>
+          <nav
+            style={{ "--slot": awareness ? 5 : index } as React.CSSProperties}
+          >
             {icons.map((I, i) => (
               <button
                 key={i}
-                className={i === index ? "current" : ""}
+                className={!awareness && i === index ? "current" : ""}
                 onClick={() => switchTo(modes(p.link)[i])}
               >
                 <I />
                 {labels[i]}
               </button>
             ))}
-          </nav>
-          <div className="canvas" key={m}>
-            <div className="line">
-              <div>
-                <small className="kicker">
-                  <span className="beacon" />
-                  {p.link ? "Link train" : "Normal train"} <i /> {designCount}{" "}
-                  {designCount === 1 ? "design" : "designs"}
-                </small>
-                <h2>{names[m]}</h2>
-              </div>
-              <span className="grow" />
-              {boards.length > 1 && (
-                <Select
-                  aria-label="Board view"
-                  value={side}
-                  onChange={(e) => {
-                    close();
-                    view(+e.target.value);
-                  }}
-                >
-                  <option value="-1">Show all</option>
-                  {boards.map((s) => (
-                    <option value={s} key={s}>
-                      {title(m, s)}
-                    </option>
-                  ))}
-                </Select>
-              )}
-              <button
-                data-tip="Focus mode"
-                aria-label="Focus mode"
-                onClick={() => expand(!focus)}
-              >
-                {focus ? <Minimize2 /> : <Maximize2 />}
-              </button>
-            </div>
-            <div
-              className="previewArea"
-              onTouchStart={(e) => {
-                if (e.touches.length === 2) {
-                  const [a, b] = Array.from(e.touches);
-                  pinch.current = {
-                    d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
-                    z: zoom,
-                  };
-                }
-              }}
-              onTouchMove={(e) => {
-                if (e.touches.length === 2 && pinch.current.d) {
-                  const [a, b] = Array.from(e.touches);
-                  scale(
-                    clamp(
-                      Math.round(
-                        (pinch.current.z *
-                          Math.hypot(
-                            a.clientX - b.clientX,
-                            a.clientY - b.clientY,
-                          )) /
-                          pinch.current.d,
-                      ),
-                      100,
-                      450,
-                    ),
-                  );
-                }
+            <button
+              aria-label="Other Awareness"
+              className={awareness ? "current" : ""}
+              onClick={() => {
+                close();
+                aw(true);
               }}
             >
-              {m === 7 ? (
-                <CoachGrid selected={selected} />
-              ) : (
-                visible.map((s) => (
-                  <Board key={s} side={s} zoom={zoom} onlyBg={only} />
-                ))
-              )}
-              {m !== 7 && !visible.length && (
-                <p>
-                  Nothing selected here. Turn off Selected only or open Export.
-                </p>
-              )}
-            </div>
-            {!!issues.size && (
-              <div className="warning">
-                <TriangleAlert /> {[...issues].join(" · ")}
-              </div>
-            )}
-            <div className="tip">
-              <Settings2 />
-              Select a board element to edit. Drag to position or use the arrow
-              keys.
-            </div>
-          </div>
-          <footer>
-            <Check label="Selected only" value={selected} on={filter} />
-            <span className="grow" />
-            {m !== 7 && (
-              <div className="line">
-                <button
-                  data-tip="Zoom out"
-                  aria-label="Zoom out"
-                  onClick={() => scale(Math.max(100, zoom - 25))}
-                >
-                  <Minus />
-                </button>
-                <button
-                  data-tip="Fit"
-                  aria-label="Fit"
-                  onClick={() => scale(100)}
-                >
-                  <Scan />
-                  {zoom}%
-                </button>
-                <button
-                  data-tip="Zoom in"
-                  aria-label="Zoom in"
-                  onClick={() => scale(Math.min(450, zoom + 25))}
-                >
-                  <Plus />
-                </button>
-              </div>
-            )}
-            <span className="grow" />
-            <button onClick={() => modal("export")}>
-              {qty} pieces <ChevronDown />
+              <Megaphone />
+              <span>Other Awareness</span>
             </button>
-          </footer>
+          </nav>
+          {awareness ? (
+            <div className="canvas" aria-label="Other Awareness" />
+          ) : (
+            <>
+              <div className="canvas" key={m}>
+                <div className="line">
+                  <div>
+                    <small className="kicker">
+                      <span className="beacon" />
+                      {p.link ? "Link train" : "Normal train"} <i />{" "}
+                      {designCount} {designCount === 1 ? "design" : "designs"}
+                    </small>
+                    <h2>{names[m]}</h2>
+                  </div>
+                  <span className="grow" />
+                  {boards.length > 1 && (
+                    <Select
+                      aria-label="Board view"
+                      value={side}
+                      onChange={(e) => {
+                        close();
+                        view(+e.target.value);
+                      }}
+                    >
+                      <option value="-1">Show all</option>
+                      {boards.map((s) => (
+                        <option value={s} key={s}>
+                          {title(m, s)}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                  <button
+                    data-tip="Focus mode"
+                    aria-label="Focus mode"
+                    onClick={() => expand(!focus)}
+                  >
+                    {focus ? <Minimize2 /> : <Maximize2 />}
+                  </button>
+                </div>
+                <div
+                  className="previewArea"
+                  onTouchStart={(e) => {
+                    if (e.touches.length === 2) {
+                      const [a, b] = Array.from(e.touches);
+                      pinch.current = {
+                        d: Math.hypot(
+                          a.clientX - b.clientX,
+                          a.clientY - b.clientY,
+                        ),
+                        z: zoom,
+                      };
+                    }
+                  }}
+                  onTouchMove={(e) => {
+                    if (e.touches.length === 2 && pinch.current.d) {
+                      const [a, b] = Array.from(e.touches);
+                      scale(
+                        clamp(
+                          Math.round(
+                            (pinch.current.z *
+                              Math.hypot(
+                                a.clientX - b.clientX,
+                                a.clientY - b.clientY,
+                              )) /
+                              pinch.current.d,
+                          ),
+                          100,
+                          450,
+                        ),
+                      );
+                    }
+                  }}
+                >
+                  {m === 7 ? (
+                    <CoachGrid selected={selected} />
+                  ) : (
+                    visible.map((s) => (
+                      <Board key={s} side={s} zoom={zoom} onlyBg={only} />
+                    ))
+                  )}
+                  {m !== 7 && !visible.length && (
+                    <p>
+                      Nothing selected here. Turn off Selected only or open
+                      Export.
+                    </p>
+                  )}
+                </div>
+                {!!issues.size && (
+                  <div className="warning">
+                    <TriangleAlert /> {[...issues].join(" · ")}
+                  </div>
+                )}
+                <div className="tip">
+                  <Settings2 />
+                  Select a board element to edit. Drag to position or use the
+                  arrow keys.
+                </div>
+              </div>
+              <footer>
+                <Check label="Selected only" value={selected} on={filter} />
+                <span className="grow" />
+                {m !== 7 && (
+                  <div className="line">
+                    <button
+                      data-tip="Zoom out"
+                      aria-label="Zoom out"
+                      onClick={() => scale(Math.max(100, zoom - 25))}
+                    >
+                      <Minus />
+                    </button>
+                    <button
+                      data-tip="Fit"
+                      aria-label="Fit"
+                      onClick={() => scale(100)}
+                    >
+                      <Scan />
+                      {zoom}%
+                    </button>
+                    <button
+                      data-tip="Zoom in"
+                      aria-label="Zoom in"
+                      onClick={() => scale(Math.min(450, zoom + 25))}
+                    >
+                      <Plus />
+                    </button>
+                  </div>
+                )}
+                <span className="grow" />
+                <button onClick={() => modal("export")}>
+                  {qty} pieces <ChevronDown />
+                </button>
+              </footer>
+            </>
+          )}
         </section>
       </div>
       {sel && !popup && (
@@ -743,6 +781,17 @@ export default function Workspace() {
           key={m + ":" + sel.side + ":" + sel.part.id}
           only={only}
           toggle={toggle}
+        />
+      )}
+      {popup === "demand" && (
+        <Demand
+          close={exitModal}
+          exportAll={() => modal("export")}
+          change={(next) => {
+            state().update(next);
+            switchTo(modes(next.link)[Math.max(0, index)]);
+            open("");
+          }}
         />
       )}
       {popup === "calculator" && (
@@ -758,7 +807,11 @@ export default function Workspace() {
       )}
       {popup === "projects" && <Library close={exitModal} />}
       {["export", "preview"].includes(popup) && (
-        <ExportCenter initial={popup === "preview"} close={exitModal} />
+        <ExportCenter
+          demand={() => modal("demand")}
+          initial={popup === "preview"}
+          close={exitModal}
+        />
       )}
       {message && <div className="toast">{message}</div>}
     </div>

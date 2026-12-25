@@ -30,7 +30,11 @@ type Cell = {
   h: number;
   font: number;
 };
-export type Sheet = Item & { cells: Cell[]; settings: Settings };
+export type Sheet = Item & {
+  letter?: React.ReactNode;
+  cells: Cell[];
+  settings: Settings;
+};
 export function pages(items: Item[], cfg: Settings): Sheet[] {
   const [a, b] =
     cfg.paper === "Custom"
@@ -127,6 +131,8 @@ export function SheetArt({
   page: Sheet;
   photos: Record<string, string>;
 }) {
+  if (page.letter) return <>{page.letter}</>;
+  p = page.owner ?? p;
   const cfg = page.settings;
   return (
     <>
@@ -182,9 +188,12 @@ export function Proof({ p, docs }: { p: Project; docs: Sheet[] }) {
     doc = docs[active];
   useEffect(() => {
     let live = true;
-    photosFor(
-      p,
-      docs.flatMap((d) => d.cells.map((c) => c.item)),
+    (doc
+      ? photosFor(
+          doc.owner ?? p,
+          doc.cells.map((c) => c.item),
+        )
+      : Promise.resolve({})
     )
       .then((v) => {
         if (live) set(v);
@@ -195,7 +204,7 @@ export function Proof({ p, docs }: { p: Project; docs: Sheet[] }) {
     return () => {
       live = false;
     };
-  }, [p.bg, docs.map((d) => d.cells.map((c) => c.item.id)).join(), p.bgSync]);
+  }, [p.bg, doc?.id, doc?.owner?.bg, doc?.cells.map((c) => c.item.id).join()]);
   const gesture = React.useRef({ x: 0, y: 0, d: 0, z: 100 });
   if (!doc) return <div>Select boards to preview</div>;
   return (
