@@ -1,3 +1,8 @@
+import {
+  archive,
+  snapshot,
+  description as trainDescription,
+} from "../cloud/archive";
 import { meta, trains, selected as selectionFor } from "./demand/orders";
 import { demandSheet } from "./demand/letter";
 import { withProgress } from "./ExportProgress";
@@ -29,21 +34,23 @@ export function ExportCenter({
   initial: boolean;
   close: () => void;
 }) {
-  const { p } = useStore(),
+  const { p, mode } = useStore(),
     [format, choose] = useState<Format>(
       (localStorage.getItem("railFormat") as Format) || "Combined PDF",
     ),
-    [actual, physical] = useState(false),
-    [repeat, copies] = useState(false),
+    [actual, physical] = useState(p.printPreset?.actual ?? false),
+    [repeat, copies] = useState(p.printPreset?.repeat ?? false),
     [cfg, configure] = useState<Settings>(() => ({
       ...defaults,
       ...JSON.parse(localStorage.getItem("sheetConfig") || "{}"),
+      ...p.printPreset,
     })),
     [busy, working] = useState(false),
     [preview, see] = useState(initial);
   function update(v: Partial<Settings>) {
     const next = { ...cfg, ...v };
     configure(next);
+    patch({ printPreset: { ...next, actual, repeat } });
     localStorage.setItem("sheetConfig", JSON.stringify(next));
   }
   function move(id: string, d: number) {
@@ -172,7 +179,23 @@ export function ExportCenter({
           custom,
           progress,
           signal,
-        ),
+        ).then(async () => {
+          if (format === "Combined PDF") {
+            try {
+              await archive(
+                custom.trim() || trainDescription(p),
+                snapshot(p, mode, cfg, actual, repeat),
+                "order",
+                p.repeatSource,
+              );
+            } catch (e) {
+              throw Error(
+                "PDF downloaded, but order history could not be saved. " +
+                  String(e),
+              );
+            }
+          }
+        }),
       );
     } catch (e) {
       notice(String(e));
@@ -315,20 +338,33 @@ export function ExportCenter({
             <div className="tabs">
               <button
                 className={!actual ? "active" : ""}
-                onClick={() => physical(false)}
+                onClick={() => {
+                  physical(false);
+                  patch({ printPreset: { ...cfg, actual: false, repeat } });
+                }}
               >
                 Grouped pages
               </button>
               <button
                 className={actual ? "active" : ""}
-                onClick={() => physical(true)}
+                onClick={() => {
+                  physical(true);
+                  patch({ printPreset: { ...cfg, actual: true, repeat } });
+                }}
               >
                 Actual size
               </button>
             </div>
             {actual ? (
               <>
-                <Check label="Repeat copies" value={repeat} on={copies} />
+                <Check
+                  label="Repeat copies"
+                  value={repeat}
+                  on={(v) => {
+                    copies(v);
+                    patch({ printPreset: { ...cfg, repeat: v, actual } });
+                  }}
+                />
                 <p>
                   One artwork per file or PDF page. Panel 48 × 18 in · Strips
                   120 × 15 cm · Coach {p.coach.width / 10} ×{" "}

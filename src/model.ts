@@ -239,6 +239,26 @@ const trainSchema = z.object({
   qty: z.array(z.number()).length(7),
 });
 export const schema = trainSchema.extend({
+  repeatSource: z.string().optional(),
+  printPreset: z
+    .object({
+      actual: z.boolean(),
+      repeat: z.boolean(),
+      paper: z.string(),
+      coachRows: positive,
+      coachCols: positive,
+      coachAuto: z.boolean(),
+      w: z.number().positive(),
+      h: z.number().positive(),
+      landscape: z.boolean(),
+      margin: z.number(),
+      gap: z.number(),
+      font: z.number(),
+      color: z.string(),
+      caption: z.string(),
+      labels: z.boolean(),
+    })
+    .optional(),
   batch: z.array(trainSchema).optional(),
   position: z.number().int().nonnegative().optional(),
   demand: z

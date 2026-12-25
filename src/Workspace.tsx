@@ -1,3 +1,5 @@
+import { CircleUserRound } from "lucide-react";
+import { cloud, account, session } from "./cloud/client";
 import { BulkOrder, OrderSummary } from "./features/demand/OrderSwitch";
 import { Calculator as CalcIcon } from "lucide-react";
 import "./features/calculator/host.css";
@@ -374,6 +376,24 @@ export default function Workspace() {
           <Plus />
           <span> New train</span>
         </button>
+        {!cloud && location.hostname === "unitrix2.github.io" && (
+          <a
+            aria-label="RailStudio Cloud"
+            className="cloudLink"
+            href="https://railstudio-panel-new.clickworld.workers.dev/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <CloudCheck />
+            <span>Cloud</span>
+          </a>
+        )}
+        {cloud && (
+          <button aria-label="Account" onClick={account}>
+            <CircleUserRound />
+            <span>{session?.me?.username ?? "Sign in"}</span>
+          </button>
+        )}
         <button
           data-tip="Projects"
           aria-label="Projects"

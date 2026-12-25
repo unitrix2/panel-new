@@ -1,3 +1,4 @@
+import { CloudGate } from "./cloud/Account";
 import { Tooltips } from "./Dialogs";
 import React from "react";
 import { createRoot } from "react-dom/client";
@@ -6,7 +7,9 @@ import App from "./App";
 import "./studio.css";
 createRoot(document.getElementById("root")!).render(
   <>
-    <App />
+    <CloudGate>
+      <App />
+    </CloudGate>
     <Tooltips />
     <div className="credit">
       <span aria-hidden="true">&lt;/&gt;</span>{" "}
@@ -18,9 +21,10 @@ createRoot(document.getElementById("root")!).render(
     </div>
   </>,
 );
-start();
 
 import "./workspace.css";
 
 import "@fontsource-variable/manrope/index.css";
 import "./finish.css";
+
+import "./cloud/cloud.css";

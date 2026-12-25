@@ -1,3 +1,4 @@
+import { allowed, permit } from "../cloud/client";
 import React, { useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -75,6 +76,8 @@ export async function withProgress(
   format: string,
   run: (report: Report, signal: AbortSignal) => Promise<void>,
 ) {
+  if (!allowed()) return;
+  await permit();
   const controller = new AbortController();
   const host = document.createElement("div");
   document.body.append(host);

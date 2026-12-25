@@ -1,8 +1,13 @@
 import { create } from "zustand";
 import Dexie from "dexie";
 import { Project, sample, checked, Part, Photo } from "./model";
-export const db = new Dexie("PanelNewStudio");
-db.version(1).stores({ library: "name", drafts: "name", photos: "name" });
+function storage(name: string) {
+  const d = new Dexie(name);
+  d.version(1).stores({ library: "name", drafts: "name", photos: "name" });
+  d.version(2).stores({ orders: "id,created" });
+  return d;
+}
+export let db = storage("PanelNewStudio");
 type Selection = { side: number; part: Part };
 type Store = {
   p: Project;
@@ -52,7 +57,8 @@ export function load(project: unknown) {
   state().update(checked(project));
   set({ sel: undefined });
 }
-export async function start() {
+export async function start(scope?: string) {
+  if (scope) db = storage("RailStudio-" + scope);
   try {
     const v = await db.table("drafts").get("last");
     if (v) {

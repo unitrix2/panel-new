@@ -22,7 +22,14 @@ export const meta = (p: Project): Meta =>
     ref: "",
     include: false,
   };
-function snapshot({ batch, position, demand, ...train }: Project) {
+function snapshot({
+  batch,
+  position,
+  demand,
+  printPreset,
+  repeatSource,
+  ...train
+}: Project) {
   return train;
 }
 export function trains(p: Project) {
@@ -36,7 +43,14 @@ export function activate(p: Project, list: Project[], index: number): Project {
     trainId: t.trainId ?? crypto.randomUUID(),
   }));
   const [current] = all.splice(index, 1);
-  return { ...current, position: index, batch: all, demand: meta(p) };
+  return {
+    ...current,
+    position: index,
+    batch: all,
+    demand: meta(p),
+    printPreset: p.printPreset,
+    repeatSource: p.repeatSource,
+  };
 }
 export function fresh() {
   const t = sample();
