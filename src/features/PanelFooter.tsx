@@ -10,7 +10,7 @@ export const designs = [
   ["royal", "Royal Gold", "#efb91d"],
   ["angles", "Geometric Corners", "#2462ee"],
   ["train", "Train Silhouette", "#ffffff"],
-  ["sweep", "Aerodynamic Sweep", "#ff8110", "#135cda"],
+  ["sweep", "Aerodynamic Sweep", "#ff8517", "#08893f"],
   ["minimal", "Minimal Border", "#e9b324"],
 ] as const;
 export const preset = (id?: string) =>
@@ -25,10 +25,10 @@ function ends(shape: React.ReactNode) {
   );
 }
 function Train({ windows }: { windows: string }) {
-  return (
-    <g stroke="none">
-      <path d="M0 -7H1220V-3H0Z" />
-      {positions(61).map((i) => (
+  return ends(
+    <g transform="scale(1.0166666667 1)" stroke="none">
+      <path d="M0 -7H600V-3H0Z" />
+      {positions(30).map((i) => (
         <rect key={i} x={i * 20 + 2} y={-4} width={13} height={4} />
       ))}
       <path d="M9 -21L17 -41Q20 -47 29 -47H158L177 -37V-15H9Z M16 -50H160L153 -54H28Z" />
@@ -53,7 +53,7 @@ function Train({ windows }: { windows: string }) {
           opacity=".65"
         />
       ))}
-      {positions(6).map((i) => (
+      {positions(3).map((i) => (
         <g key={i} transform={`translate(${i * 206} 0)`}>
           <path d="M171 -22H187V-18H171Z" />
           {[33, 48, 131, 146].map((x) => (
@@ -61,7 +61,7 @@ function Train({ windows }: { windows: string }) {
           ))}
         </g>
       ))}
-      {positions(5).map((i) => (
+      {positions(2).map((i) => (
         <g key={i} transform={`translate(${183 + i * 206} 0)`}>
           <rect y={-46} width={199} height={31} rx={4} />
           <path d="M3 -47L12 -51H187L196 -47Z" />
@@ -79,7 +79,7 @@ function Train({ windows }: { windows: string }) {
           ))}
         </g>
       ))}
-    </g>
+    </g>,
   );
 }
 function pattern(
@@ -95,17 +95,17 @@ function pattern(
         <>
           <path
             fill={accent}
-            d="M0 -54 C245 -134 520 -1 780 -16 S1100 -71 1220 -54V0H0Z"
+            d="M0 -54 C210 -145 383 -19 610 -19 S1010 -145 1220 -54V0H0Z"
           />
           <path
             fill={ink}
-            d={`M0 ${-27 + gap} C310 ${-119 + gap} 576 58 900 -12 S1130 -38 1220 -30V0H0Z`}
+            d={`M0 ${-27 + gap} C225 ${-93 + gap} 390 -8 610 -8 S995 ${-93 + gap} 1220 ${-27 + gap}V0H0Z`}
           />
           <path
             fill="none"
             stroke="white"
             strokeWidth={gap}
-            d={`M0 ${-27 + gap} C310 ${-119 + gap} 576 58 900 -12 S1130 -38 1220 -30`}
+            d={`M0 ${-27 + gap} C225 ${-93 + gap} 390 -8 610 -8 S995 ${-93 + gap} 1220 ${-27 + gap}`}
           />
         </>
       );
@@ -219,13 +219,23 @@ function pattern(
     case "sweep":
       return (
         <>
-          <path d="M0 0Q1060 -4 1220 -51V0Z" />
-          <path
-            fill={accent}
-            d="M150 0 C655 -21 1111 -11 1220 -100V-63 Q1081 -12 150 0Z"
-            transform={`translate(0 ${4 - gap})`}
-          />
-          <path fill={third} d="M0 -12L891 -57 Q681 -23 0 -12Z" />
+          <path d="M0 -33 C138 -1 350 -6 610 -6 S1082 -1 1220 -33 V0 H0Z" />
+          {ends(
+            <>
+              <path
+                fill={third}
+                d="M0 -61 C128 -14 337 -18 596 -9 C340 -7 137 -6 0 -37Z"
+              />
+              <path
+                fill="white"
+                d="M0 -83 C112 -32 337 -20 596 -9 C337 -18 128 -14 0 -61Z"
+              />
+              <path
+                fill={accent}
+                d={`M0 ${-94 - gap} C99 ${-23 - gap} 325 -23 596 -9 C337 -20 112 ${-18 - gap} 0 ${-68 - gap}Z`}
+              />
+            </>,
+          )}
         </>
       );
     case "minimal":
