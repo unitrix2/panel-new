@@ -82,7 +82,13 @@ export async function start() {
     version++;
     set({ status: "Saving…" });
     clearTimeout(timer);
-    timer = window.setTimeout(save, 400);
+    if (
+      a.p.selection !== b.p.selection ||
+      a.p.warranty !== b.p.warranty ||
+      a.p.coach.series !== b.p.coach.series
+    )
+      save();
+    else timer = window.setTimeout(save, 400);
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) save();

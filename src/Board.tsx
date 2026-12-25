@@ -1,3 +1,4 @@
+import { OrderSwitch } from "./features/demand/OrderSwitch";
 import { PanelFooter } from "./features/PanelFooter";
 import { withProgress } from "./features/ExportProgress";
 import { notice } from "./Dialogs";
@@ -264,6 +265,7 @@ export function Board({
         </strong>
         <small>{panel(m) ? "48 × 18 in" : "120 × 15 cm"}</small>
         <span className="grow" />
+        {view === undefined && <OrderSwitch id={m + "-" + side} />}
         <button onClick={() => set({ sel: { part: parts[0], side } })}>
           <ImagePlus /> Photos{bg.images.length ? " · " + bg.images.length : ""}
         </button>

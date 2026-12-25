@@ -29,34 +29,19 @@ export function demandSheet(p: Project): { sheet?: Sheet; error: string } {
   const join = (a: string[]) =>
     a.length === 1 ? a[0] : a.slice(0, -1).join(", ") + " and " + a.at(-1);
   const description = join(items) + " boards";
-  const heading = hasNew
-    ? mix
-      ? "New Demand and Warranty Replacement"
-      : "Demand for Supply and Pasting of " +
-        (items.includes("panel") && items.includes("destination")
-          ? "Panel and Destination"
-          : join(
-              items.map((v) => v.replace(/\b\w/g, (t) => t.toUpperCase())),
-            )) +
-        " Boards"
-    : "Request for Replacement Under Warranty";
+  const heading =
+    "Demand for Supply and Pasting of Panel and Destination Boards";
   const service = multi
     ? "the trains listed below"
     : "Train Nos. " + lines[0].numbers + " (" + lines[0].title + ")";
   const subject =
-    (mix
-      ? "Supply of new boards and replacement under warranty"
-      : hasNew
-        ? "Supply and pasting of vinyl-coated " + description
-        : "Replacement of " + description + " under warranty") +
+    "Supply and pasting of vinyl-coated " +
+    description +
     " for " +
     service +
     ".";
-  const body = mix
-    ? "Under the above contract, your firm is requested to supply and paste the new boards listed below, inspect the defective boards and replace those covered by the warranty."
-    : hasNew
-      ? "Under the above contract, your firm is requested to supply and paste the following boards on the designated coaches."
-      : "Your firm is requested to inspect the defective boards on the designated coaches and replace those covered by the warranty under the above contract.";
+  const body =
+    "Under the above contract, your firm is requested to supply and paste the following boards on the designated coaches.";
   for (let font = 15.5; font >= 12; font -= 0.5) {
     const nodes: React.ReactNode[] = [];
     const compact = (font - 12) / 3.5,
@@ -251,7 +236,9 @@ export function demandSheet(p: Project): { sheet?: Sheet; error: string } {
         "S. No.",
         "Description of item",
         "Unit",
-        ...(mix ? ["New demand", "Under warranty"] : ["Quantity"]),
+        ...(mix
+          ? ["New Demand", "Under Warranty"]
+          : [hasWarranty ? "Under Warranty" : "Quantity"]),
       ],
       rows.map((r, i) => [
         String(i + 1),

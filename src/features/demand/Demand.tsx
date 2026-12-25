@@ -3,20 +3,11 @@ import { X, Plus, Download, Trash2, TrainFront } from "lucide-react";
 import { patch, useStore } from "../../store";
 import { ask, Select, notice } from "../../Dialogs";
 import { Check } from "../../controls";
-import { choice, pick, catalog, Pick } from "../catalog";
+
 import { Proof } from "../sheets";
 import { generate } from "../output";
 import { withProgress } from "../ExportProgress";
-import {
-  meta,
-  Meta,
-  trains,
-  activate,
-  fresh,
-  route,
-  split,
-  summary,
-} from "./orders";
+import { meta, Meta, trains, activate, fresh, route, summary } from "./orders";
 import { firms, depots } from "./directory";
 import { demandSheet } from "./letter";
 import { Project } from "../../model";
@@ -38,7 +29,7 @@ export function Demand({
   const [busy, setBusy] = useState(false);
   const f = firms.find((f) => f.id === d.firm) ?? firms[0];
   const { sheet, error } = demandSheet(p);
-  const all = catalog(p);
+
   const rows = summary(p).rows;
   async function save() {
     if (!sheet) return;
@@ -205,67 +196,6 @@ export function Demand({
               value={d.include}
               on={(include) => edit({ include })}
             />
-            <h3>Train {pos + 1} · Board quantities</h3>
-            <div className="tabs">
-              {["All new", "All warranty"].map((label, k) => (
-                <button
-                  key={label}
-                  onClick={() =>
-                    patch({
-                      warranty: !!k,
-                      selection: Object.fromEntries(
-                        Object.entries(p.selection).map(([id, x]) => [
-                          id,
-                          { ...x, warrantyQty: undefined },
-                        ]),
-                      ),
-                    })
-                  }
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <small>
-              Enter the warranty quantity. The balance counts as new.
-            </small>
-            {all.map((i) => {
-              const [n, w] = split(p, i),
-                opt = choice(p, i.id, i.base);
-              return (
-                <div key={i.id} className="demandRow">
-                  <div className="line">
-                    <b className="grow">{i.label}</b>
-                    <Pick id={i.id} base={i.base} />
-                  </div>
-                  {opt.on && (
-                    <div className="line">
-                      <span className="grow">New · {n}</span>Warranty
-                      <input
-                        type="number"
-                        aria-label={i.label + " warranty"}
-                        min={0}
-                        max={opt.qty}
-                        value={w}
-                        onFocus={(e) => e.target.select()}
-                        onChange={(e) =>
-                          pick(
-                            i.id,
-                            {
-                              warrantyQty: Math.min(
-                                opt.qty,
-                                Math.max(0, Math.floor(+e.target.value)),
-                              ),
-                            },
-                            i.base,
-                          )
-                        }
-                      />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
             <h3>Combined totals · New / Warranty</h3>
             {rows.map((r) => (
               <div className="line" key={r.name}>

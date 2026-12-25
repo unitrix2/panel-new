@@ -1,3 +1,4 @@
+import { OrderSwitch, BulkOrder } from "./demand/OrderSwitch";
 import { Select, Colour } from "../Dialogs";
 import React, { useState } from "react";
 import { Plus, Trash2, Box, PanelsTopLeft } from "lucide-react";
@@ -253,6 +254,7 @@ export function CoachForm() {
           >
             <Trash2 />
           </button>
+          <BulkOrder series={r.id} />
           {!r.single && r.to < r.from && (
             <small className="warning">End must be at least the start.</small>
           )}
@@ -386,6 +388,7 @@ export function CoachGrid({ selected }: { selected: boolean }) {
               <b>{item.label}</b>
               <Pick id={item.id} base={item.base} />
             </div>
+            <OrderSwitch id={item.id} base={item.base} />
             <div
               className={
                 "plate " +

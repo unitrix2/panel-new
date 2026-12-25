@@ -1,3 +1,4 @@
+import { BulkOrder, OrderSummary } from "./features/demand/OrderSwitch";
 import { Calculator as CalcIcon } from "lucide-react";
 import "./features/calculator/host.css";
 
@@ -33,7 +34,6 @@ import {
   RefreshCw,
   CheckCircle2,
   TriangleAlert,
-  ChevronDown,
   Scan,
   ImagePlus,
   SlidersHorizontal,
@@ -86,8 +86,7 @@ export default function Workspace() {
     m = index === -1 ? modes(p.link)[0] : mode;
   const boards = sides(p, m),
     items = catalog(p),
-    on = items.filter((i) => choice(p, i.id, i.base).on),
-    qty = on.reduce((n, i) => n + choice(p, i.id, i.base).qty, 0);
+    on = items.filter((i) => choice(p, i.id, i.base).on);
   const designCount =
     m === 7 ? items.filter((i) => i.m === 7).length : boards.length;
   const visible = boards.filter(
@@ -494,6 +493,7 @@ export default function Workspace() {
                     view(-1);
                   }}
                 />
+                <BulkOrder />
                 <TrainForm />
               </>
             )}
@@ -768,9 +768,7 @@ export default function Workspace() {
                   </div>
                 )}
                 <span className="grow" />
-                <button onClick={() => modal("export")}>
-                  {qty} pieces <ChevronDown />
-                </button>
+                <OrderSummary exportBoards={() => modal("export")} />
               </footer>
             </>
           )}

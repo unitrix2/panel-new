@@ -72,12 +72,13 @@ export function route(t: Project) {
 }
 export const selected = (p: Project) =>
   catalog(p).filter((i) => choice(p, i.id, i.base).on);
-export function split(t: Project, i: Item) {
+export function split(t: Project, i: Pick<Item, "id" | "base">) {
   const opt = choice(t, i.id, i.base);
-  const warranty = Math.min(
-    opt.qty,
-    opt.warrantyQty ?? (t.warranty ? opt.qty : 0),
-  );
+  const series = i.id.startsWith("7-")
+    ? t.coach.series.find((r) => i.id.startsWith("7-" + r.id + "-"))
+    : undefined;
+  const full = opt.warranty ?? series?.warranty ?? t.warranty;
+  const warranty = Math.min(opt.qty, opt.warrantyQty ?? (full ? opt.qty : 0));
   return [opt.qty - warranty, warranty];
 }
 export const categories = [
