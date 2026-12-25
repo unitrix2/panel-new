@@ -1,3 +1,4 @@
+import { PanelFooter } from "./features/PanelFooter";
 import { withProgress } from "./features/ExportProgress";
 import { notice } from "./Dialogs";
 import { panel } from "./engine/dimensions";
@@ -95,18 +96,8 @@ export function artwork(a: Part, p: Project, b: Style) {
         />
       );
     }
-    case "curve": {
-      // The original quadratic has a five-unit band at its midpoint.
-      const depth = b.depth ?? h,
-        thickness = b.thickness ?? 5;
-      const edge = depth - 5 + thickness;
-      return (
-        <path
-          fill={color}
-          d={`M0 0V${-edge} Q610 ${edge - 2 * thickness} 1220 ${-edge} V0Z`}
-        />
-      );
-    }
+    case "curve":
+      return <PanelFooter style={b} base={h} ink={color} />;
     case "divider":
       return (
         <g>

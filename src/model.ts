@@ -97,6 +97,13 @@ const nodeStyle = z
     shape: z.enum(["fixed", "auto", "manual"]),
     align: z.enum(["start", "middle", "end"]),
     depth: z.number(),
+    decoration: z.string(),
+    footerScale: z.number().min(30).max(210),
+    footerGap: z.number().min(0).max(12),
+    footerColors: z.record(
+      z.string(),
+      z.array(z.string().regex(/^#[0-9a-f]{6}$/i)),
+    ),
     thickness: z.number().min(0).max(90),
     gap: z.number(),
     head: z.number(),

@@ -1,3 +1,5 @@
+import { FooterGallery, FooterStyle } from "./features/FooterGallery";
+import { preset } from "./features/PanelFooter";
 import { Select, Colour } from "./Dialogs";
 import { dismiss, useInspectorMotion } from "./motion";
 import {
@@ -98,7 +100,13 @@ export function Inspector({
     badge = a.kind === "badge",
     arrow = a.kind === "arrow",
     divider = a.kind === "divider";
-  const tabs = paper ? ["Photos", "Style"] : ["Style", "Position", "Locks"];
+  const curve = a.kind === "curve";
+  const [decoration, designName] = preset(b.decoration);
+  const tabs = curve
+    ? ["Design", "Style", "Position", "Locks"]
+    : paper
+      ? ["Photos", "Style"]
+      : ["Style", "Position", "Locks"];
   const current = tabs.includes(tab) ? tab : tabs[0];
   function begin(e: React.PointerEvent<HTMLElement>) {
     if (innerWidth < 800 || (e.target as HTMLElement).closest("button")) return;
@@ -168,7 +176,10 @@ export function Inspector({
           <div className="tabs">
             {tabs.map((t) => (
               <button
-                className={t === current ? "active" : ""}
+                className={
+                  (t === current ? "active " : "") +
+                  (t === "Design" ? "decorationTab" : "")
+                }
                 key={t}
                 onClick={() => go(t)}
               >
@@ -186,6 +197,7 @@ export function Inspector({
             ))}
           </div>
           <div className="inside" key={current}>
+            {current === "Design" && <FooterGallery style={b} edit={edit} />}
             {current === "Photos" && (
               <Photos side={s} only={only} toggle={toggle} />
             )}
@@ -229,6 +241,12 @@ export function Inspector({
             )}
             {current === "Style" && (
               <>
+                {curve && (
+                  <button className="galleryLink" onClick={() => go("Design")}>
+                    {designName}
+                    <span>All designs ›</span>
+                  </button>
+                )}
                 {a.role === "general" && (
                   <Field
                     name={a.label}
@@ -391,7 +409,10 @@ export function Inspector({
                     0,
                     30,
                   )}
-                {a.kind === "curve" && (
+                {curve && decoration !== "classic" && (
+                  <FooterStyle style={b} edit={edit} />
+                )}
+                {curve && decoration === "classic" && (
                   <>
                     {range("thickness", "Thickness", 5, 0, 90, 0.5)}
                     {range("depth", "Curve depth", a.h, 5, 170)}
